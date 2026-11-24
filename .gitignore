@@ -1,0 +1,29 @@
+# Build & release artifacts
+build/
+dist/
+**/bin/
+**/obj/
+*.zip
+
+# Local SDKs & external dependency toolchains (~864 MB)
+tools/.dotnet/
+tools/salochi-deps/
+tools/oth-cars/
+tools/oth-car-toolkit/
+
+# Python caches
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+
+# Blender backup files
+*.blend1
+*.blend2
+
+# Environment & OS files
+.env*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log

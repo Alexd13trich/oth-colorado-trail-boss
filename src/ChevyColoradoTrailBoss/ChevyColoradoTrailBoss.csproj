@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>ChevyColoradoTrailBoss</AssemblyName>
+    <RootNamespace>ChevyColoradoTrailBoss</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Version>1.0.0</Version>
+    <Authors>ColoradoTrailBossMod</Authors>
+    <Description>Standalone 2026 Chevrolet Colorado Trail Boss vehicle mod for Over the Hill (Salochi Core / OverTheHillPlus).</Description>
+
+    <!-- Local BepInEx & Salochi Core references (override with -p:SalochiDepsDir=... or -p:GameDir=...) -->
+    <SalochiDepsDir Condition="'$(SalochiDepsDir)' == ''">..\..\tools\salochi-deps</SalochiDepsDir>
+    <BepInExCoreDir Condition="'$(BepInExCoreDir)' == ''">$(SalochiDepsDir)\bepinex\BepInEx\core</BepInExCoreDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(BepInExCoreDir)\BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(BepInExCoreDir)\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(BepInExCoreDir)\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(BepInExCoreDir)\0Harmony.dll" Private="false" />
+    <Reference Include="$(SalochiDepsDir)\OTH.Core.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Embed colorado_tb26.mesh (LOD0/LOD1/LOD2, glass, stock 18" wheel/32" tyre, 33"/35" offroad wheel set,
+         6-piece convex collider, verified cosmetic anchors) + all 5 baked 2048x2048 texture maps + UI icon. -->
+    <EmbeddedResource Include="Assets\colorado_tb26.mesh;Assets\colorado_tb26_*.png"
+                      LogicalName="colorado_tb26/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
