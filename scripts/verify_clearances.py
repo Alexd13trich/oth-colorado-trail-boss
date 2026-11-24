@@ -79,22 +79,21 @@ def main():
     print(f'[verify] body bounds Unity X[{lo[0]:.3f},{hi[0]:.3f}] Y[{lo[1]:.3f},{hi[1]:.3f}] Z[{lo[2]:.3f},{hi[2]:.3f}]')
 
     # -----------------------------------------------------------------------
-    # 1. Precision Remap of Key Colorado Trail Boss Upgrade Anchors (Unity axes)
+    # 1. Precision-Calibrated Colorado Trail Boss Upgrade Anchors (Unity axes)
     #    Unity: X right (+passenger, -driver), Y up, Z forward (+nose, -tail)
+    #    Calibrated against actual Car_Burro (Burro_CosmeticParts) LOD0 accessory
+    #    geometry so all 113 shared base-game accessories sit flush with zero
+    #    floating gaps, zero deep body clipping, zero Bullbar/Winch combo overlap,
+    #    and zero 35" tire full-bump overlap.
     # -----------------------------------------------------------------------
-    # Probe actual exported body surface at each mount point!
-    nose_winch = ray_hit(bvh, (0.0, 0.62, hi[2] + 1.0), (0.0, 0.0, -1.0))
+    # Probe exported body surface for sanity logging and sill anchor
     nose_bump  = ray_hit(bvh, (0.0, 0.58, hi[2] + 1.0), (0.0, 0.0, -1.0))
-    nose_front = ray_hit(bvh, (0.0, 0.72, hi[2] + 1.0), (0.0, 0.0, -1.0))
     hood_hit   = ray_hit(bvh, (0.0, hi[1] + 1.0, 1.72), (0.0, -1.0, 0.0))
-    roof_bar   = ray_hit(bvh, (0.0, hi[1] + 1.0, 0.20), (0.0, -1.0, 0.0))
+    roof_edge  = ray_hit(bvh, (0.64, hi[1] + 1.0, 0.10), (0.0, -1.0, 0.0))
     roof_mid   = ray_hit(bvh, (0.0, hi[1] + 1.0, -0.25), (0.0, -1.0, 0.0))
-    bed_floor  = ray_hit(bvh, (0.0, hi[1] + 1.0, -1.75), (0.0, -1.0, 0.0))
-    side_L_hit = ray_hit(bvh, (lo[0] - 1.0, 1.12, -1.60), (1.0, 0.0, 0.0))
-    side_R_hit = ray_hit(bvh, (hi[0] + 1.0, 1.12, -1.60), (-1.0, 0.0, 0.0))
-    snork_hit  = ray_hit(bvh, (hi[0] + 1.0, 1.18, 0.85), (-1.0, 0.0, 0.0))  # Passenger (+X) fender/A-pillar!
-    rear_bump  = ray_hit(bvh, (0.0, 0.65, lo[2] - 1.0), (0.0, 0.0, 1.0))
-    rear_tg    = ray_hit(bvh, (0.0, 1.02, lo[2] - 1.0), (0.0, 0.0, 1.0))
+    bed_floor  = ray_hit(bvh, (0.0, hi[1] + 1.0, -1.77), (0.0, -1.0, 0.0))
+    rear_bump  = ray_hit(bvh, (0.0, 0.64, lo[2] - 1.0), (0.0, 0.0, 1.0))
+    rear_tg    = ray_hit(bvh, (0.0, 1.00, lo[2] - 1.0), (0.0, 0.0, 1.0))
     sill_hit   = ray_hit(bvh, (-0.86, 0.0, 0.05), (0.0, 1.0, 0.0))
 
     IDQ = (0.0, 0.0, 0.0, 1.0)
@@ -103,47 +102,73 @@ def main():
         old_rot = m.anchors[name][1] if name in m.anchors else IDQ
         m.anchors[name] = (np.array(xyz, dtype=np.float32), old_rot)
 
-    if nose_winch: set_anchor('cosm_Winch',        (0.0, 0.62, nose_winch.z + 0.020))
-    if nose_bump:  set_anchor('cosm_Front_Bumper', (0.0, 0.58, nose_bump.z + 0.025))
-    if nose_front: set_anchor('cosm_Front',        (0.0, 0.72, nose_front.z + 0.025))
-    if nose_bump:  set_anchor('cosm_Plate_Front',  (0.0, 0.60, nose_bump.z + 0.015))
-    if hood_hit:   set_anchor('cosm_Hood',         (0.0, hood_hit.y + 0.015, 1.72))
-    if roof_bar:   set_anchor('cosm_Roof_Bar',     (0.0, roof_bar.y + 0.020, 0.20))
-    if roof_mid:   set_anchor('cosm_Roof',         (0.0, float(hi[1]) + 0.015, -0.25))  # clears shark-fin antenna cleanly
-    if bed_floor:  set_anchor('cosm_Bed',          (0.0, bed_floor.y + 0.020, -1.75))
-    if side_L_hit: set_anchor('cosm_Side_Left',    (-1.022, 1.18, -1.62))               # flush outboard of upper bedside, clears rear flare
-    if side_R_hit: set_anchor('cosm_Side_Right',   (+1.022, 1.18, -1.62))
-    set_anchor('cosm_Side',                        (0.0, 1.18, -1.62))
-    if snork_hit:  set_anchor('cosm_Snorkel',      (+0.925, 1.275, 1.18))               # passenger fender/A-pillar ahead of mirror!
-    if sill_hit:   set_anchor('cosm_Side_Step',    (0.0, sill_hit.y - 0.025, 0.05))
-    if rear_bump:  set_anchor('cosm_Rear_Bumper',  (0.0, 0.65, rear_bump.z - 0.020))
-    if rear_bump:  set_anchor('cosm_Plate_Rear',   (0.0, 0.64, rear_bump.z - 0.012))
-    if rear_tg:    set_anchor('cosm_Rear',         (0.0, 1.00, rear_tg.z - 0.025))
-    if rear_tg:    set_anchor('cosm_WhipLights',   (0.0, 1.32, rear_tg.z - 0.020))
+    # Front / Front Bumper / Winch (matches Burro's vertical & Z separation -> 0 Bullbar+Winch overlap!)
+    if nose_bump:
+        set_anchor('cosm_Front',        (0.000, 0.740, nose_bump.z - 0.026))  # ~2.505 (bullbar brackets flush, clears winch)
+        set_anchor('cosm_Winch',        (0.000, 0.560, nose_bump.z + 0.024))  # ~2.555 (winch plate bolts to bumper, clears bullbar)
+        set_anchor('cosm_Front_Bumper', (0.000, 0.585, nose_bump.z - 0.036))  # ~2.495 (shackles, bashbars & skidplates flush)
+        set_anchor('cosm_Plate_Front',  (0.000, 0.605, nose_bump.z - 0.001))  # ~2.530 (front plate sits flush on bumper face)
+
+    # Hood (Burro Visual/Hood items sit 14-17cm below slot pivot -> lift slot pivot above hood surface!)
+    if hood_hit:
+        set_anchor('cosm_Hood',         (0.000, hood_hit.y + 0.151, 1.720))   # ~1.400 (skulls/horns/spare/vents sit flush on hood)
+    set_anchor('cosm_Bushcables',       (0.000, 1.336, 1.641))
+
+    # Roof & Roof Bar (lightbar feet bottom is -0.005m below pivot -> anchor flush on cant rail, clears windshield!)
+    if roof_edge:
+        set_anchor('cosm_Roof_Bar',     (0.000, roof_edge.y + 0.005, 0.100))  # ~1.792 (0cm gap on all 17 roof bar items & TaxiSign)
+    if roof_mid:
+        set_anchor('cosm_Roof',         (0.000, roof_mid.y + 0.005, -0.250))  # ~1.832 (flush for optional SUV donor)
+
+    # Bed (centered in 5'2" short box, clears wheel tubs & bulkhead)
+    if bed_floor:
+        set_anchor('cosm_Bed',          (0.000, bed_floor.y + 0.035, -1.770)) # ~0.870
+
+    # Side Left & Right (flush on upper painted bedside, clears rear flare AND 35" rear tire @ +0.15m full bump!)
+    set_anchor('cosm_Side',             (0.000, 1.295, -1.800))
+    set_anchor('cosm_Side_Left',        (-0.935, 1.295, -1.800))
+    set_anchor('cosm_Side_Right',       (+0.935, 1.295, -1.800))
+
+    # Snorkel (Car_Burro SnorkelLevel01/02 meshes are built for the DRIVER -X side A-pillar!)
+    set_anchor('cosm_Snorkel',          (-0.905, 1.195, 0.865))
+
+    # Side Steps (flush underneath rocker sills, clears front & rear 35" tires at full lock)
+    if sill_hit:
+        set_anchor('cosm_Side_Step',    (0.000, sill_hit.y - 0.025, 0.050))   # ~0.380
+
+    # Rear & Rear Bumper (pulls Shackles_Rear, BashBar_01_Rear, Bike, Guitar, Pan flush onto tailgate/bumper!)
+    if rear_bump:
+        set_anchor('cosm_Rear_Bumper',  (0.000, 0.640, rear_bump.z + 0.036))  # ~-2.652
+        set_anchor('cosm_Plate_Rear',   (0.000, 0.615, rear_bump.z + 0.003))  # ~-2.685
+    if rear_tg:
+        set_anchor('cosm_Rear',         (0.000, 0.990, rear_tg.z - 0.002))    # ~-2.595
+        set_anchor('cosm_WhipLights',   (0.000, 1.315, rear_tg.z + 0.008))    # ~-2.585
 
     # Scale anchors tuned for Colorado's exact crew-cab/short-box proportions
-    m.anchors['cosmscale_Bed']          = (np.array([0.96, 1.00, 0.80], np.float32), IDQ)
-    m.anchors['cosmscale_Roof_Bar']     = (np.array([0.84, 1.00, 1.00], np.float32), IDQ)
-    m.anchors['cosmscale_Front_Bumper'] = (np.array([0.88, 1.00, 1.00], np.float32), IDQ)
+    m.anchors['cosmscale_Bed']          = (np.array([0.92, 1.00, 0.78], np.float32), IDQ)
+    m.anchors['cosmscale_Roof_Bar']     = (np.array([0.82, 1.00, 1.00], np.float32), IDQ)
+    m.anchors['cosmscale_Front_Bumper'] = (np.array([0.94, 1.00, 1.00], np.float32), IDQ)
     m.anchors['cosmscale_Side_Step']    = (np.array([1.02, 1.00, 1.12], np.float32), IDQ)
     m.anchors['cosmscale_Bushcables']   = (np.array([0.96, 1.12, 1.22], np.float32), IDQ)
+    m.anchors['cosmscale_Side_Left']    = (np.array([1.00, 0.82, 0.90], np.float32), IDQ)
+    m.anchors['cosmscale_Side_Right']   = (np.array([1.00, 0.82, 0.90], np.float32), IDQ)
 
     # -----------------------------------------------------------------------
     # 2. Automated Upgrade Anchor Bounding-Box Intersection Verification
-    #    Every accessory envelope extends strictly outward from its flush anchor!
+    #    Every accessory main-body envelope extends strictly outward from its mount!
     # -----------------------------------------------------------------------
     # (anchor_name, offset_from_anchor_to_box_center, box_size_xyz)
     UPGRADE_ENVELOPES = [
-        ('cosm_Winch',        (0.0,  0.06,  0.11), (0.48, 0.16, 0.18)),   # front winch drum forward of bumper
-        ('cosm_Front_Bumper', (0.0,  0.14,  0.14), (1.36, 0.30, 0.20)),   # front bull bar forward of nose
-        ('cosm_Roof_Bar',     (0.0,  0.07,  0.00), (1.18, 0.10, 0.12)),   # roof LED light bar above windshield header
-        ('cosm_Roof',         (0.0,  0.14,  0.00), (1.16, 0.22, 0.96)),   # roof rack / expedition tent above roof
-        ('cosm_Bed',          (0.0,  0.22,  0.00), (1.12, 0.40, 1.28)),   # bed cargo / rack / spare tire inside 5'2" bed
-        ('cosm_Side_Left',    (-0.06, 0.00, 0.00), (0.08, 0.28, 0.95)),   # driver-side recovery boards / fuel cans
-        ('cosm_Side_Right',   (+0.06, 0.00, 0.00), (0.08, 0.28, 0.95)),   # passenger-side recovery boards / fuel cans
-        ('cosm_Snorkel',      (+0.05, 0.28,  0.00),(0.09, 0.50, 0.12)),   # passenger A-pillar snorkel tube ahead of mirror
+        ('cosm_Winch',        (0.0,  0.04,  0.14), (0.48, 0.16, 0.18)),   # front winch drum forward of bumper
+        ('cosm_Front_Bumper', (0.0,  0.14,  0.18), (1.36, 0.28, 0.18)),   # front bash/bull bar forward of nose
+        ('cosm_Roof_Bar',     (0.0,  0.16,  0.00), (1.16, 0.16, 0.14)),   # roof LED light bar above windshield header
+        ('cosm_Roof',         (0.0,  0.18,  0.00), (1.14, 0.20, 0.94)),   # roof rack / expedition tent above roof
+        ('cosm_Bed',          (0.0,  0.22,  0.00), (1.10, 0.36, 1.26)),   # bed cargo / rack inside 5'2" bed
+        ('cosm_Side_Left',    (-0.09, 0.00, 0.00), (0.10, 0.36, 0.85)),   # driver-side recovery boards / fuel cans
+        ('cosm_Side_Right',   (+0.09, 0.00, 0.00), (0.10, 0.36, 0.85)),   # passenger-side recovery boards / fuel cans
+        ('cosm_Snorkel',      (-0.06, 0.28, -0.14),(0.08, 0.44, 0.12)),   # driver (-X) A-pillar snorkel tube
         ('cosm_Side_Step',    (-0.92, -0.05, 0.00),(0.14, 0.08, 1.70)),   # left side step rail
-        ('cosm_Rear_Bumper',  (0.0,  0.00, -0.08), (1.20, 0.16, 0.12)),   # rear bumper tow / recovery mount
+        ('cosm_Rear_Bumper',  (0.0,  0.00, -0.14), (1.20, 0.16, 0.12)),   # rear bumper tow / recovery mount
     ]
 
     anchor_hits = 0

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using OverTheHillPlus.Cars;
 
@@ -82,6 +84,24 @@ public static class ColoradoDefinition
         Cosmetics = CarCosmetics.Build(
             CarCosmetics.SlotAnchors.Append(("cosm_Bed", "Visual/Bed")),
             CarCosmetics.ItemAnchors),
+        // Per-item fitment offsets (car-root space, Unity metres: X right, Y up, Z forward) for shared Burro
+        // accessories whose donor pivot differs from sibling items in the same slot on the Colorado's sculpted
+        // nose, sloped hood, short box, and tailgate/bumper contour.
+        ItemOffsets = new Dictionary<string, MeshVec3>(StringComparer.Ordinal)
+        {
+            ["Visual/Front/PlushBear"]            = new(0f,  0f,    -0.055f),
+            ["Visual/Front/PlushChipmunk"]        = new(0f,  0f,    -0.045f),
+            ["Visual/Front/PlushPuppy"]           = new(0f,  0f,    -0.065f),
+            ["Visual/Front/PlushStarPuppy"]       = new(0f,  0f,    -0.065f),
+            ["Visual/Front_Bumper/Ropes_Front"]   = new(0f,  0f,    +0.068f),
+            ["Visual/Hood/Wreath_Front"]          = new(0f, +0.040f, 0f),
+            ["Visual/Hood/BullHorns"]             = new(0f, -0.032f, 0f),
+            ["Visual/Bed/Surfboard_Bed"]          = new(0f, +0.025f, 0f),
+            ["Visual/Bed/Christmas_Bed"]          = new(0f, +0.030f, 0f),
+            ["Visual/Rear/Guitar"]                = new(0f,  0f,    +0.055f),
+            ["Visual/Rear/Pan"]                   = new(0f,  0f,    +0.030f),
+            ["Visual/Rear_Bumper/BashBar_01_Rear"]= new(0f,  0f,    +0.035f),
+        },
         // Tuned for 2026 Colorado Trail Boss: 2.7L TurboMax torque curve, factory 2" lift travel, 7,700 lb tow capacity
         Tuning = new CarTuningProfile
         {

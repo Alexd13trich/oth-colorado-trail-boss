@@ -77,19 +77,19 @@ shoot('03_side_profile.png', az_deg=-90, el_deg=0, dist=10.0, target=(0.0, 0.08,
 # 4. Wireframe + Upgrade Anchor Markers view
 # Add bright colored spheres at all key upgrade anchor positions (Blender space: X=-Ux, Y=-Uz, Z=Uy)
 ANCHOR_MARKERS_BLENDER = {
-    'cosm_Winch':        (0.00, -2.47, 0.64),
-    'cosm_Front_Bumper': (0.00, -2.51, 0.56),
-    'cosm_Front':        (0.00, -2.48, 0.72),
-    'cosm_Hood':         (0.00, -1.78, 1.40),
-    'cosm_Roof_Bar':     (0.00, -0.34, 1.885),
-    'cosm_Roof':         (0.00,  0.24, 1.890),
-    'cosm_Bed':          (0.00,  1.74, 0.840),
-    'cosm_Side_Left':    (0.955, 1.65, 1.15),
-    'cosm_Side_Right':   (-0.955, 1.65, 1.15),
-    'cosm_Snorkel':      (-0.945, -0.82, 1.24),  # Passenger A-pillar (Blender -X = Unity +X)
-    'cosm_Side_Step':    (0.00, -0.10, 0.49),
-    'cosm_Rear_Bumper':  (0.00,  2.69, 0.65),
-    'cosm_WhipLights':   (0.00,  2.56, 1.32),
+    'cosm_Winch':        ( 0.000, -2.555, 0.560),
+    'cosm_Front_Bumper': ( 0.000, -2.495, 0.585),
+    'cosm_Front':        ( 0.000, -2.505, 0.740),
+    'cosm_Hood':         ( 0.000, -1.720, 1.400),
+    'cosm_Roof_Bar':     ( 0.000, -0.100, 1.792),
+    'cosm_Roof':         ( 0.000,  0.250, 1.832),
+    'cosm_Bed':          ( 0.000,  1.770, 0.870),
+    'cosm_Side_Left':    ( 0.935,  1.800, 1.295),
+    'cosm_Side_Right':   (-0.935,  1.800, 1.295),
+    'cosm_Snorkel':      ( 0.905, -0.865, 1.195),  # Driver A-pillar (Blender +X = Unity -X)
+    'cosm_Side_Step':    ( 0.000, -0.050, 0.380),
+    'cosm_Rear_Bumper':  ( 0.000,  2.652, 0.640),
+    'cosm_WhipLights':   ( 0.000,  2.585, 1.315),
 }
 
 mat_anchor = bpy.data.materials.new('mat_anchor_gizmo')
