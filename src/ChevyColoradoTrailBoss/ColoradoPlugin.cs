@@ -17,12 +17,12 @@ namespace ChevyColoradoTrailBoss;
 /// as an independent vehicle in Over the Hill via Salochi Core / OverTheHillPlus.
 /// </summary>
 [BepInPlugin(Guid, Name, Version)]
-[BepInDependency(OverTheHillPlus.Core.CorePlugin.Guid, ">=1.1.0")]
+[BepInDependency(OverTheHillPlus.Core.CorePlugin.Guid, ">=1.5.4")]
 public sealed class ColoradoPlugin : BasePlugin
 {
     public const string Guid = "com.coloradotrailboss.oth.colorado26";
     public const string Name = "2026 Chevy Colorado Trail Boss";
-    public const string Version = "1.0.0";
+    public const string Version = "1.0.1";
 
     internal static ManualLogSource Logger;
     private static CarDefinition _definition;
