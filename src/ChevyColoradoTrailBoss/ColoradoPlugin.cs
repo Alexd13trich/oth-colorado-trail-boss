@@ -22,7 +22,7 @@ public sealed class ColoradoPlugin : BasePlugin
 {
     public const string Guid = "com.coloradotrailboss.oth.colorado26";
     public const string Name = "2026 Chevy Colorado Trail Boss";
-    public const string Version = "1.0.1";
+    public const string Version = "2.0.0";
 
     internal static ManualLogSource Logger;
     private static CarDefinition _definition;

@@ -94,7 +94,7 @@ def main():
     bed_floor  = ray_hit(bvh, (0.0, hi[1] + 1.0, -1.77), (0.0, -1.0, 0.0))
     rear_bump  = ray_hit(bvh, (0.0, 0.64, lo[2] - 1.0), (0.0, 0.0, 1.0))
     rear_tg    = ray_hit(bvh, (0.0, 1.00, lo[2] - 1.0), (0.0, 0.0, 1.0))
-    sill_hit   = ray_hit(bvh, (-0.86, 0.0, 0.05), (0.0, 1.0, 0.0))
+    sill_hit   = ray_hit(bvh, (-0.79, 0.0, 0.05), (0.0, 1.0, 0.0))
 
     IDQ = (0.0, 0.0, 0.0, 1.0)
 
@@ -111,38 +111,38 @@ def main():
 
     # Hood (Burro Visual/Hood items sit 14-17cm below slot pivot -> lift slot pivot above hood surface!)
     if hood_hit:
-        set_anchor('cosm_Hood',         (0.000, hood_hit.y + 0.151, 1.720))   # ~1.400 (skulls/horns/spare/vents sit flush on hood)
-    set_anchor('cosm_Bushcables',       (0.000, 1.336, 1.641))
+        set_anchor('cosm_Hood',         (0.000, hood_hit.y + 0.151, 1.720))   # ~1.445 (skulls/horns/spare/vents sit flush on hood)
+    set_anchor('cosm_Bushcables',       (0.000, 1.385, 1.660))
 
     # Roof & Roof Bar (lightbar feet bottom is -0.005m below pivot -> anchor flush on cant rail, clears windshield!)
     if roof_edge:
-        set_anchor('cosm_Roof_Bar',     (0.000, roof_edge.y + 0.005, 0.100))  # ~1.792 (0cm gap on all 17 roof bar items & TaxiSign)
+        set_anchor('cosm_Roof_Bar',     (0.000, roof_edge.y + 0.005, 0.100))  # flush on cant rail
     if roof_mid:
-        set_anchor('cosm_Roof',         (0.000, roof_mid.y + 0.005, -0.250))  # ~1.832 (flush for optional SUV donor)
+        set_anchor('cosm_Roof',         (0.000, roof_mid.y + 0.005, -0.250))  # flush on roof crown
 
-    # Bed (centered in 5'2" short box, clears wheel tubs & bulkhead)
+    # Bed (centered in 5-ft short box, clears compact wheelhouse humps & bulkhead)
     if bed_floor:
-        set_anchor('cosm_Bed',          (0.000, bed_floor.y + 0.035, -1.770)) # ~0.870
+        set_anchor('cosm_Bed',          (0.000, bed_floor.y + 0.035, -1.770))
 
     # Side Left & Right (flush on upper painted bedside, clears rear flare AND 35" rear tire @ +0.15m full bump!)
-    set_anchor('cosm_Side',             (0.000, 1.295, -1.800))
-    set_anchor('cosm_Side_Left',        (-0.935, 1.295, -1.800))
-    set_anchor('cosm_Side_Right',       (+0.935, 1.295, -1.800))
+    set_anchor('cosm_Side',             (0.000, 1.350, -1.800))
+    set_anchor('cosm_Side_Left',        (-0.910, 1.350, -1.800))
+    set_anchor('cosm_Side_Right',       (+0.910, 1.350, -1.800))
 
     # Snorkel (Car_Burro SnorkelLevel01/02 meshes are built for the DRIVER -X side A-pillar!)
-    set_anchor('cosm_Snorkel',          (-0.905, 1.195, 0.865))
+    set_anchor('cosm_Snorkel',          (-0.880, 1.250, 0.865))
 
     # Side Steps (flush underneath rocker sills, clears front & rear 35" tires at full lock)
     if sill_hit:
-        set_anchor('cosm_Side_Step',    (0.000, sill_hit.y - 0.025, 0.050))   # ~0.380
+        set_anchor('cosm_Side_Step',    (0.000, sill_hit.y - 0.025, 0.050))
 
     # Rear & Rear Bumper (pulls Shackles_Rear, BashBar_01_Rear, Bike, Guitar, Pan flush onto tailgate/bumper!)
     if rear_bump:
-        set_anchor('cosm_Rear_Bumper',  (0.000, 0.640, rear_bump.z + 0.036))  # ~-2.652
-        set_anchor('cosm_Plate_Rear',   (0.000, 0.615, rear_bump.z + 0.003))  # ~-2.685
+        set_anchor('cosm_Rear_Bumper',  (0.000, 0.640, rear_bump.z + 0.036))
+        set_anchor('cosm_Plate_Rear',   (0.000, 0.650, rear_bump.z + 0.003))
     if rear_tg:
-        set_anchor('cosm_Rear',         (0.000, 0.990, rear_tg.z - 0.002))    # ~-2.595
-        set_anchor('cosm_WhipLights',   (0.000, 1.315, rear_tg.z + 0.008))    # ~-2.585
+        set_anchor('cosm_Rear',         (0.000, 1.020, rear_tg.z - 0.002))
+        set_anchor('cosm_WhipLights',   (0.000, 1.375, rear_tg.z + 0.008))
 
     # Scale anchors tuned for Colorado's exact crew-cab/short-box proportions
     m.anchors['cosmscale_Bed']          = (np.array([0.92, 1.00, 0.78], np.float32), IDQ)
@@ -240,20 +240,20 @@ def main():
 
     seethrough_leaks = 0
     probe_groups = {
-        'front_bumper_grille': [((x, y, 3.2), (0, 0, -1)) for x in np.linspace(-0.75, 0.75, 9) for y in np.linspace(0.52, 1.08, 7)],
-        'rear_window_cab_back': [((x, y, -3.2), (0, 0, 1)) for x in np.linspace(-0.68, 0.68, 9) for y in np.linspace(1.32, 1.72, 6)],
-        'rear_tailgate_bumper': [((x, y, -3.2), (0, 0, 1)) for x in np.linspace(-0.78, 0.78, 9) for y in np.linspace(0.58, 1.24, 6)],
-        'cab_bed_gap_sides':    [((sx * 1.5, y, -0.955), (-sx, 0, 0)) for sx in (-1, 1) for y in np.linspace(0.52, 1.22, 6)],
-        'rear_bed_34_angles':   [((sx * 1.6, 1.55, -2.8), (-sx * 0.45, -0.25, 0.85)) for sx in (-1, 1)],
+        'front_bumper_grille': [((x, y, 3.2), (0, 0, -1)) for x in np.linspace(-0.73, 0.73, 9) for y in np.linspace(0.55, 1.12, 7)],
+        'rear_window_cab_back': [((x, y, -3.2), (0, 0, 1)) for x in np.linspace(-0.66, 0.66, 9) for y in np.linspace(1.37, 1.80, 6)],
+        'rear_tailgate_bumper': [((x, y, -3.2), (0, 0, 1)) for x in np.linspace(-0.76, 0.76, 9) for y in np.linspace(0.58, 1.30, 6)],
+        'cab_bed_gap_sides':    [((sx * 1.5, y, -0.970), (-sx, 0, 0)) for sx in (-1, 1) for y in np.linspace(0.54, 1.28, 6)],
+        'rear_bed_34_angles':   [((sx * 1.6, 1.60, -2.8), (-sx * 0.45, -0.25, 0.85)) for sx in (-1, 1)],
         'wheel_arch_flare_seams': [
             # 1) Horizontal rays aimed straight at the flare-to-bodywork seam around all 4 wheel arches (60 rays)
-            ((sx * 1.6, 0.46 + 0.64 * math.sin(a), z_hub + 0.55 * math.cos(a)), (-sx, 0.0, 0.0))
+            ((sx * 1.6, 0.48 + 0.60 * math.sin(a), z_hub + 0.52 * math.cos(a)), (-sx, 0.0, 0.0))
             for sx in (-1, 1)
             for z_hub in (1.675, -1.565)
             for a in np.linspace(math.radians(22), math.radians(158), 15)
         ] + [
             # 2) Inside-wheel-well outward/upward rays aimed straight at the flare-to-liner seam (60 rays -> 0 light bleed!)
-            ((sx * 0.62, 0.58, z_hub), (sx * 0.27, (0.50 + 0.61 * math.sin(a)) - 0.58, 0.55 * math.cos(a)))
+            ((sx * 0.62, 0.58, z_hub), (sx * 0.27, (0.50 + 0.58 * math.sin(a)) - 0.58, 0.52 * math.cos(a)))
             for sx in (-1, 1)
             for z_hub in (1.675, -1.565)
             for a in np.linspace(math.radians(25), math.radians(155), 15)

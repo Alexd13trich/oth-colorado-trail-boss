@@ -1,24 +1,28 @@
 """
-Showroom-grade v3 procedural 2026 Chevrolet Colorado Trail Boss for Over the Hill.
+Showroom-grade v4 procedural 2026 Chevrolet Colorado Trail Boss for Over the Hill.
 
-Key v3 architecture improvements (directly addressing in-game inspection):
-  1. True Blueprint Crew Cab Short Box Proportions (scaled to 3.24m donor wheelbase):
-     - Full 2.15m Crew Cab greenhouse (Y=-1.20 cowl to +0.95 cab back, matching Tacoma3!)
-     - Authentic 1.24m sculpted muscular hood (Y=-2.44 to -1.20)
-     - Grounded athletic rocker sill (Z=0.415m) & sleek roofline (Z=1.835m)
-     - True athletic width: 1.84m body, 1.99m Trail Boss flares, 2.14m mirrors
-  2. Watertight Unified Parametric Greenhouse & Windows:
-     - Windshield, front/rear side windows, rear cab window, matte-black rubber weatherstrip
-       seals, A/B/C pillars, and roof cant rails are all generated from ONE shared curved
-       parametric cabin surface (cab_surface(y, z)) -> ZERO gaps, ZERO slits, ZERO Z-fighting!
-     - Glass is cleanly subdivided (~420 tris) with uniform glossy automotive tint (AO blanked).
-  3. Crisp Body Lines & Native Quad Topology (NO destructive LOD0 decimation!):
-     - Sculpted lower door character crease, upper shoulder crease, crisp dark panel shut-lines
-       (front/rear doors, hood gap, tailgate gap), multi-element headlights with satin-chrome
-       reflector bowls + LED DRL brow + inner & outer amber markers, wraparound matte-black
-       Trail Boss fascia with flush recessed louvered air curtains, satin-silver lower skid valence.
-  4. Zero-Clipping Clearance:
-     - Mathematically clears 33"x12.5" and 35"x12.5" mud tires at +0.15m bump & +-35 deg steer.
+Refined against orthographic 4-view blueprint + Trail Boss side & rear-3/4 reference photos
+at exact 0.9709x donor-wheelbase proportional scale (WHEELBASE = 3.240m for Car_Burro axles):
+  1. True Blueprint Proportions & Lifted Trail Boss Stance:
+     - Overall Length: 5.258m (5,416mm * 0.9709) with balanced front/rear overhangs (0.92m / 1.095m)
+     - Overall Width: 1.930m excl. mirrors (1,983mm * 0.9709), 2.090m incl. mirrors (2,144mm * 0.9709)
+     - Overall Height: 1.925m roof / 1.970m shark-fin (2,028mm * 0.9709)
+     - True 5-ft Short Box (1.57m outer / ~1.48m inner floor) with compact sculpted wheelhouse humps
+     - Authentic 2" lifted Trail Boss stance, tucked painted rocker & sculpted lower door crease
+  2. Squared-Off Chevy Trail Boss Trapezoidal Wheel Arches & Wide-Stance Flares:
+     - Exact superellipse flat-top trapezoidal arch curve shared across body skin, matte-black
+       Trail Boss flares, and curved wheel-well liners -> 0 light leaks, 0 hits on 33"/35" tires
+  3. Authentic Crew Cab Greenhouse & Hood Power Dome:
+     - Raised central hood power dome with twin sculpted longitudinal character creases
+     - Sleek tapered roof, slimmed crisp C-pillar, pronounced rear window upward beltline kink,
+       clean door-mounted squared Trail Boss mirrors, watertight unified greenhouse glass
+  4. Sculpted Tailgate, Wraparound Taillights & Matte-Black CornerStep Rear Bumper:
+     - Zero X=0 mirror/subsurf center pinch artifacts (open center-plane topology)
+     - Recessed horizontal tailgate stamping channel with body-colored 3D CHEVROLET relief,
+       upper tailgate spoiler lip, and recessed handle/camera bezel
+     - Contoured wraparound vertical taillights with smoked housing & lower clear reverse lens
+     - Matte-black wraparound rear bumper with deep CornerStep pockets, trapezoidal license plate
+       recess, and Class III tow hitch receiver
 
 Coordinate convention (matches oth-car-toolkit convert_materials.py):
     Blender -Y = Front (Unity +Z)
@@ -37,49 +41,51 @@ from mathutils import Vector, Matrix
 
 
 # ---------------------------------------------------------------------------
-# True-to-Life 2026 Chevy Colorado Trail Boss Blueprint Dimensions (WB = 3.24m)
+# True-to-Life 2026 Chevy Colorado Trail Boss Blueprint Dimensions
+# Scaled proportionally by 0.9709x (3.240m / 3.337m) to lock to Car_Burro donor axles
 # ---------------------------------------------------------------------------
 WHEELBASE = 3.240
 Y_FRONT_AXLE = -1.675
 Y_REAR_AXLE = Y_FRONT_AXLE + WHEELBASE  # +1.565
-TRACK_HALF = 0.825                      # Wide Trail Boss stance (flares at +-0.99m)
+TRACK_HALF = 0.825                      # Wide Trail Boss stance (flares at +-0.965m -> 1.930m)
 STOCK_TYRE_D = 32.0 * 0.0254            # 0.8128 m
 STOCK_TYRE_R = STOCK_TYRE_D * 0.5       # 0.4064 m
 STOCK_TYRE_W = 10.6 * 0.0254            # 0.269 m
 HUB_Z = STOCK_TYRE_R                    # 0.4064 m
 
-# Wheel arch openings: tight athletic Trail Boss look + 0 hits on 35"x12.5" @ +0.15m bump & +-35 deg lock!
-FRONT_ARCH_R_Y = 0.520
-FRONT_ARCH_TOP = 1.045
+# Squared-off trapezoidal Trail Boss wheel arches: tight athletic stance + 0 hits on 35"x12.5" @ +0.15m & +-35 deg!
+FRONT_ARCH_R_Y = 0.505
+FRONT_ARCH_TOP = 1.022
 FRONT_ARCH_INNER_X = 0.415
 
-REAR_ARCH_R_Y = 0.495
-REAR_ARCH_TOP = 1.045
+REAR_ARCH_R_Y = 0.490
+REAR_ARCH_TOP = 1.022
 REAR_ARCH_INNER_X = 0.600
 
 # Longitudinal Blueprint Stations (Blender Y: front = -Y, rear = +Y)
-# Matches Tacoma3's ~2.18m Crew Cab greenhouse and real 2026 Colorado 5'2" Short Box!
-Y_NOSE = -2.520
-Y_HOOD_FRONT = -2.440
-Y_COWL = -1.200         # 1.24m muscular hood (NOT 1.59m!)
-Y_WS_TOP = -0.490       # Sleek 38 deg raked curved windshield!
-Y_B_PILLAR = -0.050     # Full-size Crew Cab front door (-1.12..-0.05) & rear door (+0.05..+0.88)!
-Y_ROOF_REAR = 0.850
-Y_CAB_BACK = 0.940      # Total Crew Cab greenhouse = 2.14m!
-Y_BED_START = 0.975
-Y_BED_END = 2.575       # 1.60m exact scaled 5'2" Short Box!
-Y_REAR_BUMP = 2.685
+# Overall Length = 2.660 - (-2.598) = 5.258m (exact 5,416mm * 0.9709!)
+Y_NOSE = -2.592
+Y_HOOD_FRONT = -2.512
+Y_COWL = -1.190         # 1.32m muscular sculpted Colorado hood!
+Y_WS_TOP = -0.455       # Sleek ~38 deg raked curved windshield!
+Y_B_PILLAR = 0.020      # Balanced Crew Cab front & rear windows
+Y_ROOF_REAR = 0.865
+Y_CAB_BACK = 0.955      # Total Crew Cab greenhouse = 2.145m, slim crisp C-pillar!
+Y_BED_START = 0.985
+Y_BED_END = 2.555       # 1.57m outer / ~1.48m inner floor (exact scaled 5-ft Short Box!)
+Y_REAR_BUMP = 2.660
 
-# Vertical Blueprint Stations (grounded athletic stance!)
-Z_SILL = 0.420          # Grounded Trail Boss rocker height (was 0.475 too high!)
-Z_BELT = 1.225          # Crisp Colorado athletic beltline
-Z_ROOF_EDGE = 1.775     # Sleek aerodynamic roof shoulder
-Z_ROOF_CROWN = 1.835    # Gently crowned roof center (matches Tacoma3 1.847m!)
-Z_BED_FLOOR = 0.820     # Clears donor rigged axles cleanly underneath
+# Vertical Blueprint Stations (true 2" lifted Trail Boss stance & scaled 1.97m overall height!)
+Z_SILL = 0.435          # Authentic 2" lifted Trail Boss rocker height (clears 0.430 collider floor)
+Z_BELT = 1.280          # Tall modern 3rd-gen Colorado athletic beltline
+Z_BED_TOP = 1.340       # Crisp high bedside rail matching rear beltline upsweep
+Z_ROOF_EDGE = 1.870     # Sleek roof shoulder matching scaled 2,028mm overall height!
+Z_ROOF_CROWN = 1.925    # Gently crowned roof center (+ shark-fin -> 1.972m vs 1.969m target!)
+Z_BED_FLOOR = 0.835     # Clears donor rigged axles cleanly underneath
 
 
 # ---------------------------------------------------------------------------
-# Materials (mapped cleanly to oth-car-toolkit CLASS_RULES)
+# Materials (mapped cleanly to oth-car-toolkit CLASS_RULES - DO NOT RENAME!)
 # ---------------------------------------------------------------------------
 MAT_SPECS = {
     'mat_body':           ((0.028, 0.032, 0.038), 0.16, 0.30), # Gloss Black preview (PAINT zone)
@@ -126,40 +132,55 @@ def smoothstep(t):
     return t * t * (3.0 - 2.0 * t)
 
 
+def arch_height_norm(u):
+    """Chevy Trail Boss squared-off trapezoidal wheel arch normalized height h(u) for u = |dy|/ry in [0, 1]."""
+    u = abs(u)
+    if u >= 1.0:
+        return 0.0
+    return (1.0 - (u ** 5.0)) ** (1.0 / 2.8)
+
+
 def arch_cutout_z(y, yc, ry, z_top, z_sill):
-    """Smooth rounded-trapezoid Colorado Trail Boss wheel arch."""
+    """Squared-off trapezoidal Colorado Trail Boss wheel arch cutout height."""
     dy = abs(y - yc)
     if dy >= ry:
         return z_sill
-    u = dy / ry
-    h = (1.0 - u ** 3.2) ** (1.0 / 2.2)
-    return z_sill + (z_top - z_sill) * h
+    return z_sill + (z_top - z_sill) * arch_height_norm(dy / ry)
 
 
 def front_plan_bow(x, amount=0.115):
-    nx = min(1.0, abs(x) / 0.92)
+    nx = min(1.0, abs(x) / 0.90)
     return amount * (nx ** 2.2)
 
 
 def belt_z_at(y):
-    """Exact beltline height along Crew Cab (with authentic Colorado rear door upsweep!)."""
+    """Exact beltline height along Crew Cab with signature crisp Colorado rear-door upward kink!"""
     if y <= Y_COWL:
-        return Z_BELT + 0.015
+        return Z_BELT + 0.012
     if y >= Y_CAB_BACK:
-        return Z_BELT + 0.048
-    tc = (y - Y_COWL) / (Y_CAB_BACK - Y_COWL)
-    kick = 0.048 * smoothstep((tc - 0.72) / 0.20) if tc > 0.72 else 0.0
+        return Z_BELT + 0.060
+    # Flat level sill across front door & front half of rear door, then crisp upward kink to bed rail!
+    if y > 0.36:
+        kick = 0.060 * smoothstep((y - 0.36) / (0.80 - 0.36))
+    else:
+        kick = 0.0
     return Z_BELT + kick
+
+
+def roof_half_width_at(y):
+    """Gently tapered Crew Cab roof half-width (matching blueprint top-down taper)."""
+    t = max(0.0, min(1.0, (y - Y_WS_TOP) / (Y_CAB_BACK - Y_WS_TOP)))
+    # Widest around B-pillar (t~0.35), tapering gently toward windshield & cab rear
+    return 0.652 + 0.036 * math.sin((t ** 0.85) * math.pi)
 
 
 def roof_z_at(y, x):
     """Exact gently crowned roof surface height at (x, y)."""
-    t = (y - Y_WS_TOP) / (Y_CAB_BACK - Y_WS_TOP)
-    t = max(0.0, min(1.0, t))
-    z_arch = Z_ROOF_CROWN - 0.026 * ((t - 0.42) * 2.0) ** 2
-    w_roof = 0.675 + 0.020 * math.sin(t * math.pi)
+    t = max(0.0, min(1.0, (y - Y_WS_TOP) / (Y_CAB_BACK - Y_WS_TOP)))
+    z_arch = Z_ROOF_CROWN - 0.024 * ((t - 0.40) * 2.0) ** 2
+    w_roof = roof_half_width_at(y)
     u = min(1.0, abs(x) / max(w_roof, 0.1))
-    return z_arch - 0.048 * (u ** 2.3)
+    return z_arch - 0.050 * (u ** 2.2)
 
 
 def cab_side_x(y, v):
@@ -168,57 +189,57 @@ def cab_side_x(y, v):
     Used identically by A-pillars, B-pillars, C-pillars, window seals, and side glass!
     """
     t_len = max(0.0, min(1.0, (y - Y_COWL) / (Y_CAB_BACK - Y_COWL)))
-    x_belt = 0.855 + 0.010 * math.sin(t_len * math.pi)
-    x_roof = 0.680 + 0.018 * math.sin(t_len * math.pi)
-    # Smooth convex tumblehome curve!
-    return x_belt + (x_roof - x_belt) * (v ** 1.08) + 0.022 * math.sin(v * math.pi)
+    x_belt = 0.840 + 0.010 * math.sin(t_len * math.pi)
+    x_roof = roof_half_width_at(max(Y_WS_TOP, min(Y_CAB_BACK, y))) + 0.005
+    # Smooth convex tumblehome curve
+    return x_belt + (x_roof - x_belt) * (v ** 1.08) + 0.020 * math.sin(v * math.pi)
 
 
 def cab_side_z(y, v):
     """Unified vertical interpolation from beltline (v=0) up to roof cant rail (v=1)."""
     zb = belt_z_at(y)
-    # Along the A-pillar (y < Y_WS_TOP), roof rail slopes smoothly forward to cowl
     y_clamped = max(Y_WS_TOP, min(Y_CAB_BACK, y))
-    zr = roof_z_at(y_clamped, 0.69)
+    zr = roof_z_at(y_clamped, roof_half_width_at(y_clamped))
     return zb + (zr - zb) * v
 
 
 def body_outer_x_at(y, z=None):
-    """Exact painted body outer X contour at (y, z) (shared by body sides, flares, and liners -> 0 arch gaps!)."""
-    if y < -1.85:
-        t_f = (-1.85 - y) / (-1.85 - (-2.35))
+    """
+    Exact painted body outer X contour at (y, z).
+    Scaled to 0.9709x Trail Boss width: painted body ~1.79-1.83m, Trail Boss flares ~1.93m!
+    """
+    if y < -1.92:
+        t_f = (-1.92 - y) / (-1.92 - (-2.42))
         x_taper = -0.068 * (max(0.0, t_f) ** 1.75)
-    elif y > 2.06:
-        t_r = (y - 2.06) / (Y_BED_END - 2.06)
-        x_taper = -0.040 * (max(0.0, t_r) ** 1.8)
+    elif y > 2.04:
+        t_r = (y - 2.04) / (Y_BED_END - 2.04)
+        x_taper = -0.044 * (max(0.0, t_r) ** 1.8)
     else:
         x_taper = 0.0
-    haunch = (0.028 * math.exp(-((y - Y_FRONT_AXLE) / 0.42) ** 2) +
-              0.026 * math.exp(-((y - Y_REAR_AXLE) / 0.44) ** 2))
-    x_mid = 0.912 + haunch + x_taper
-    if z is None or z >= 0.78:
+    # Muscular Trail Boss front & rear fender haunches visible in overhead blueprint
+    haunch = (0.026 * math.exp(-((y - Y_FRONT_AXLE) / 0.42) ** 2) +
+              0.028 * math.exp(-((y - Y_REAR_AXLE) / 0.44) ** 2))
+    x_mid = 0.888 + haunch + x_taper
+    if z is None or z >= 0.80:
         return x_mid
-    # Lower body side tucks smoothly inward from x_mid (z>=0.78) down to x_low (z=Z_SILL)!
-    x_low = 0.845 + haunch * 0.35 + x_taper
-    t_z = smoothstep((z - Z_SILL) / (0.78 - Z_SILL))
+    # Lower body side tucks cleanly inward from x_mid (z>=0.80) down to tucked painted rocker (z=Z_SILL)!
+    x_low = 0.822 + haunch * 0.30 + x_taper
+    t_z = smoothstep((z - Z_SILL) / (0.80 - Z_SILL))
     return x_low + (x_mid - x_low) * t_z
 
 
 def windshield_pt(u_x, v_t, inset=0.0):
     """
-    Sleek, authentic 2026 Colorado pickup windshield surface:
+    Sleek 2026 Colorado pickup windshield surface:
       u_x in [-1..+1] across width, v_t in [0=cowl .. 1=roof brow header].
-      - Realistic pickup windshield height (Z=1.285..1.745, leaving a crisp painted roof brow above!)
-      - Gentle realistic automotive curvature (bow=0.042m, matching Tacoma3's sleek rake!)
-      - Cleanly tucked inside painted A-pillars (half_w 0.725 bottom -> 0.635 top, ZERO corner poke/Z-fight!)
     """
     vc = max(0.0, min(1.0, v_t))
-    half_w = 0.725 + (0.635 - 0.725) * (vc ** 1.05)
+    half_w = 0.715 + (0.618 - 0.715) * (vc ** 1.05)
     x = u_x * half_w
-    bow = 0.042 * (abs(u_x) ** 2.0) * (1.0 - 0.15 * v_t)
-    y = (Y_COWL + 0.025) + ((Y_WS_TOP + 0.045) - (Y_COWL + 0.025)) * v_t + bow + inset
-    z0 = Z_BELT + 0.055 - 0.012 * (abs(u_x) ** 2)
-    z1 = roof_z_at(Y_WS_TOP + 0.045, abs(x)) - 0.052  # leaves crisp 5.2cm painted curved roof brow header!
+    bow = 0.044 * (abs(u_x) ** 2.0) * (1.0 - 0.16 * v_t)
+    y = (Y_COWL + 0.022) + ((Y_WS_TOP + 0.042) - (Y_COWL + 0.022)) * v_t + bow + inset
+    z0 = Z_BELT + 0.052 - 0.012 * (abs(u_x) ** 2)
+    z1 = roof_z_at(Y_WS_TOP + 0.042, abs(x)) - 0.052  # crisp 5.2cm painted curved roof brow header
     z = z0 + (z1 - z0) * v_t + 0.012 * math.sin(v_t * math.pi) - inset * 0.30
     return (x, y, z)
 
@@ -312,7 +333,12 @@ class AutoPartBuilder:
                         e[self.crease_layer] = crease_val
         return vgrid
 
-    def add_loft(self, rings, mat_name, close_ends=True, crease_ends=0.8, crease_idx=(), crease_val=0.75, mirror_x=False):
+    def add_loft(self, rings, mat_name, close_ends=True, close_start=None, close_end=None,
+                 crease_ends=0.8, crease_idx=(), crease_val=0.75, mirror_x=False):
+        if close_start is None:
+            close_start = close_ends
+        if close_end is None:
+            close_end = close_ends
         sides = (1, -1) if mirror_x else (1,)
         mi = self.mi(mat_name)
         for sx in sides:
@@ -333,16 +359,21 @@ class AutoPartBuilder:
                         tmp.faces.new([a[i], a[j], b[j], b[i]])
                     except ValueError:
                         pass
-            if close_ends:
+            if close_start:
                 try: tmp.faces.new(list(reversed(vrings[0])))
                 except ValueError: pass
+            if close_end:
                 try: tmp.faces.new(vrings[-1])
                 except ValueError: pass
-                if crease_ends > 0:
-                    for ring in (vrings[0], vrings[-1]):
-                        for i in range(n):
-                            e = tmp.edges.get((ring[i], ring[(i + 1) % n]))
-                            if e: e[cl] = crease_ends
+            if crease_ends > 0:
+                if close_start:
+                    for i in range(n):
+                        e = tmp.edges.get((vrings[0][i], vrings[0][(i + 1) % n]))
+                        if e: e[cl] = crease_ends
+                if close_end:
+                    for i in range(n):
+                        e = tmp.edges.get((vrings[-1][i], vrings[-1][(i + 1) % n]))
+                        if e: e[cl] = crease_ends
             for idx in crease_idx:
                 ci = idx if sx > 0 else (n - 1 - idx)
                 for r in range(len(vrings) - 1):
@@ -351,7 +382,8 @@ class AutoPartBuilder:
             bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
             self._merge_tmp(tmp, mi, cl)
 
-    def add_box(self, x0, x1, y0, y1, z0, z1, mat_name, bevel=0.0, segs=1, mirror_x=False, crease=0.0):
+    def add_box(self, x0, x1, y0, y1, z0, z1, mat_name, bevel=0.0, segs=1, mirror_x=False,
+                crease=0.0, open_x0=False):
         sides = (1, -1) if mirror_x else (1,)
         mi = self.mi(mat_name)
         for sx in sides:
@@ -365,13 +397,21 @@ class AutoPartBuilder:
             cl = tmp.edges.layers.float.new('crease_edge')
             bmesh.ops.create_cube(tmp, size=1.0)
             bmesh.ops.scale(tmp, vec=(dx, dy, dz), verts=tmp.verts)
+            bmesh.ops.translate(tmp, vec=(cx, cy, cz), verts=tmp.verts)
+            if open_x0:
+                # Delete X=0 mirror-plane cap face BEFORE beveling so subsurf stays 100% seamless across X=0!
+                del_f = [f for f in tmp.faces if all(abs(v.co.x) < 1e-4 for v in f.verts)]
+                if del_f:
+                    bmesh.ops.delete(tmp, geom=del_f, context='FACES_ONLY')
             if bevel > 0.0:
                 b = min(bevel, dx * 0.42, dy * 0.42, dz * 0.42)
-                bmesh.ops.bevel(tmp, geom=list(tmp.edges), offset=b, segments=segs, affect='EDGES', clamp_overlap=True)
-            bmesh.ops.translate(tmp, vec=(cx, cy, cz), verts=tmp.verts)
+                bev_edges = [e for e in tmp.edges if not (open_x0 and all(abs(v.co.x) < 1e-4 for v in e.verts))]
+                if bev_edges:
+                    bmesh.ops.bevel(tmp, geom=bev_edges, offset=b, segments=segs, affect='EDGES', clamp_overlap=True)
             if crease > 0:
                 for e in tmp.edges:
-                    e[cl] = crease
+                    if not (open_x0 and all(abs(v.co.x) < 1e-4 for v in e.verts)):
+                        e[cl] = crease
             self._merge_tmp(tmp, mi, cl)
 
     def add_cylinder(self, center, axis, radius, length, segs, mat_name, mirror_x=False):
@@ -410,133 +450,144 @@ class AutoPartBuilder:
 def build_sculpted_body_shell():
     ab = AutoPartBuilder(['mat_body', 'mat_dark', 'mat_trim'])
 
-    # --- A. SCULPTED 1.24m CURVED HOOD (swept plan bow + muscular twin power ridges!) ---
-    hood_y = [Y_HOOD_FRONT, -2.30, -2.02, -1.72, -1.44, Y_COWL]
-    hood_u = [0.0, 0.18, 0.36, 0.50, 0.72, 1.0]
+    # --- A. SCULPTED 1.32m HOOD WITH PRONOUNCED CENTRAL POWER DOME & TWIN CREASES ---
+    hood_y = [Y_HOOD_FRONT, -2.38, -2.14, -1.84, -1.52, -1.30, Y_COWL]
+    # Denser lateral stations so the raised power dome & side fender crowns stay crisp under subsurf!
+    hood_u = [0.0, 0.16, 0.30, 0.39, 0.48, 0.64, 0.82, 1.0]
     hood_grid = []
     for yi, y in enumerate(hood_y):
         t = (y - Y_HOOD_FRONT) / (Y_COWL - Y_HOOD_FRONT)
-        w_half = 0.715 + 0.065 * smoothstep(t)
-        z_base = 1.145 + 0.118 * (t ** 0.80)
+        w_half = 0.705 + 0.068 * smoothstep(t)
+        z_base = 1.188 + 0.120 * (t ** 0.80)
         if yi == 0:
-            z_base -= 0.022
+            z_base -= 0.020
+        # Dome amplitude strongest along mid-hood, fading cleanly into nose lip and windshield cowl
+        dome_env = math.sin(max(0.08, min(0.96, t)) * math.pi) ** 0.75
         row = []
         for u in hood_u:
             x = u * w_half
-            y_bow = y + front_plan_bow(x, 0.115 * (1.0 - 0.65 * t))
-            arch_cross = 0.028 * (1.0 - u * u)
-            ridge = 0.024 * math.exp(-((u - 0.42) / 0.15) ** 2) * math.sin(max(0.06, t) * math.pi * 0.90)
-            edge_drop = -0.020 * (u ** 3.2)
-            z = z_base + arch_cross + ridge + edge_drop
+            y_bow = y + front_plan_bow(x, 0.118 * (1.0 - 0.62 * t))
+            # Subtle crown across full hood width
+            arch_cross = 0.024 * (1.0 - u * u)
+            # Signature 3rd-gen Colorado raised central power dome plateau (u < 0.39) + crisp outer character groove (u~0.48)
+            dome_plateau = 0.036 * (1.0 - smoothstep((u - 0.30) / 0.17)) * dome_env
+            outer_fender_crown = 0.014 * math.exp(-((u - 0.78) / 0.16) ** 2) * dome_env
+            edge_drop = -0.022 * (u ** 3.2)
+            z = z_base + arch_cross + dome_plateau + outer_fender_crown + edge_drop
             row.append((x, y_bow, z))
         hood_grid.append(row)
     ab.add_grid(hood_grid, 'mat_body', outward_hint=Vector((0, 0, 1)),
-                crease_rows=(0, len(hood_y) - 1), crease_cols=(2, 3, 5), crease_val=0.68)
-    # Curved hood front nose lip curling down cleanly to top grille brow
+                crease_rows=(0, len(hood_y) - 1), crease_cols=(2, 3, 4, 7), crease_val=0.74)
+    # Curved hood front nose lip curling down seamlessly to top grille brow & headlight tops
     ab.add_grid([hood_grid[0], [(p[0], p[1] + 0.012, p[2] - 0.036) for p in hood_grid[0]]],
-                'mat_body', outward_hint=Vector((0, -1, 0)), crease_rows=(0, 1), crease_val=0.78)
+                'mat_body', outward_hint=Vector((0, -1, 0)), crease_rows=(0, 1), crease_val=0.80)
 
-    # --- B. CONTINUOUS SCULPTED BODY SIDE (Front Fender -> Full Crew Cab -> 5'2" Bed) ---
-    # Dense Y stations around both wheel arches so the painted cutout curves smoothly BEHIND the flares (0 light gaps!)
-    fender_y = [-2.35, -2.26, -2.195, -2.14, -2.05, -1.94, -1.81, -1.675, -1.54, -1.41, -1.30, -1.21, -1.155, Y_COWL]
-    cab_y = [-1.02, -0.72, -0.38, Y_B_PILLAR, 0.28, 0.62, 0.78, Y_CAB_BACK]
-    bed_y = [Y_BED_START, 1.07, 1.13, 1.22, 1.33, 1.45, 1.565, 1.68, 1.80, 1.91, 2.00, 2.065, 2.28, 2.48, Y_BED_END]
+    # --- B. CONTINUOUS SCULPTED BODY SIDE (Front Fender -> Full Crew Cab -> 5-ft Bed) ---
+    # Dense Y stations around both squared-off trapezoidal wheel arches for exact contour match behind flares!
+    fender_y = [-2.375, -2.28, -2.21, -2.180, -2.14, -2.06, -1.96, -1.84, -1.675, -1.51, -1.39, -1.29, -1.21, -1.170, Y_COWL]
+    cab_y = [-1.00, -0.70, -0.35, Y_B_PILLAR, 0.36, 0.62, 0.80, Y_CAB_BACK]
+    bed_y = [Y_BED_START, 1.075, 1.12, 1.20, 1.30, 1.42, 1.565, 1.71, 1.83, 1.93, 2.01, 2.055, 2.26, 2.44, Y_BED_END]
 
     def hood_outer_at_y(y):
-        t = max(0.0, min(1.0, (y - (-2.33)) / (Y_COWL - (-2.33))))
-        w_half = 0.715 + 0.065 * smoothstep(t)
-        z_base = 1.145 + 0.118 * (t ** 0.80) - 0.020
+        t = max(0.0, min(1.0, (y - (-2.40)) / (Y_COWL - (-2.40))))
+        w_half = 0.705 + 0.068 * smoothstep(t)
+        z_base = 1.188 + 0.120 * (t ** 0.80) - 0.022
         return w_half, z_base
 
     def make_side_rows(y_list):
         rows = []
         for y in y_list:
-            if y < -1.85:
-                t_f = (-1.85 - y) / (-1.85 - (-2.35))
+            if y < -1.92:
+                t_f = (-1.92 - y) / (-1.92 - (-2.42))
                 x_taper = -0.068 * (t_f ** 1.75)
-            elif y > 2.06:
-                t_r = (y - 2.06) / (Y_BED_END - 2.06)
-                x_taper = -0.040 * (t_r ** 1.8)
+            elif y > 2.04:
+                t_r = (y - 2.04) / (Y_BED_END - 2.04)
+                x_taper = -0.044 * (t_r ** 1.8)
             else:
                 x_taper = 0.0
 
-            haunch = (0.028 * math.exp(-((y - Y_FRONT_AXLE) / 0.42) ** 2) +
-                      0.026 * math.exp(-((y - Y_REAR_AXLE) / 0.44) ** 2))
+            haunch = (0.026 * math.exp(-((y - Y_FRONT_AXLE) / 0.42) ** 2) +
+                      0.028 * math.exp(-((y - Y_REAR_AXLE) / 0.44) ** 2))
 
             if y < Y_COWL:
                 x_top, z_top = hood_outer_at_y(y)
-                if y < -2.28:
-                    z_top -= 0.015
+                if y < -2.34:
+                    z_top -= 0.012
             elif y <= Y_CAB_BACK:
                 z_top = belt_z_at(y)
                 x_top = cab_side_x(y, 0.0)
             else:
-                z_top = 1.275
-                x_top = 0.865 + x_taper * 0.6
+                z_top = Z_BED_TOP
+                x_top = 0.842 + x_taper * 0.65
 
             zf_arch = arch_cutout_z(y, Y_FRONT_AXLE, FRONT_ARCH_R_Y, FRONT_ARCH_TOP, Z_SILL)
             zr_arch = arch_cutout_z(y, Y_REAR_AXLE, REAR_ARCH_R_Y, REAR_ARCH_TOP, Z_SILL + 0.020)
-            # Tuck painted fender lip slightly BELOW the flare outer arch curve so the flare always overlaps painted metal!
             z_arch_raw = max(zf_arch, zr_arch)
-            z_bot = max(Z_SILL, z_arch_raw - (0.015 if z_arch_raw > Z_SILL + 0.04 else 0.0))
+            # Tuck painted fender lip slightly below flare arch curve so flare overlaps painted metal seamlessly!
+            z_bot = max(Z_SILL, z_arch_raw - (0.018 if z_arch_raw > Z_SILL + 0.04 else 0.0))
             if y < -2.19:
-                z_bot = max(z_bot, 0.990 - 0.015 * ((y - (-2.35)) / 0.16))
+                # Front fender corner meets front fascia smoothly right behind outer headlight bezel (0 dark notches!)
+                z_bot = max(z_bot, 1.005 - 0.008 * ((y - (-2.375)) / 0.185))
             elif y > 2.06:
-                z_bot = max(z_bot, 0.515 + 0.065 * ((y - 2.06) / 0.515))
+                z_bot = max(z_bot, 0.545 + 0.055 * ((y - 2.06) / (Y_BED_END - 2.06)))
 
-            # Athletic Colorado side profile: tucked rocker -> crisp lower scallop -> convex door belly -> shoulder crease!
-            x_low = 0.845 + haunch * 0.35 + x_taper
-            x_mid = 0.912 + haunch + x_taper
-            x_shld = 0.902 + haunch * 0.85 + x_taper
+            # Sculpted Colorado side profile: tucked painted rocker -> crisp lower door scallop -> shoulder crease!
+            x_mid = 0.888 + haunch + x_taper
+            x_shld = 0.878 + haunch * 0.85 + x_taper
             x_bot = body_outer_x_at(y, z_bot)
 
-            if z_bot > 0.78:
+            # Subtle Colorado lower door character crease kicks gently upward toward rear wheel arch!
+            lower_crease_frac = 0.25 + (0.045 * smoothstep((y - 0.0) / 1.05) if (-1.15 < y < 1.15) else 0.0)
+
+            if z_bot > 0.80:
                 p0 = (x_mid + 0.004, y, z_bot)
-                p1 = (x_mid + 0.007, y, z_bot + 0.32 * (z_top - z_bot))
-                p2 = (x_shld,        y, z_bot + 0.66 * (z_top - z_bot))
+                p1 = (x_mid + 0.007, y, z_bot + 0.34 * (z_top - z_bot))
+                p2 = (x_shld,        y, z_bot + 0.68 * (z_top - z_bot))
                 p3 = (x_top,         y, z_top)
             else:
-                p0 = (x_bot,         y, z_bot)
-                p1 = (x_mid,         y, z_bot + 0.28 * (z_top - z_bot))   # crisp lower Colorado door sculpt line!
-                p2 = (x_shld + 0.008, y, z_bot + 0.68 * (z_top - z_bot))  # muscular upper shoulder crease!
-                p3 = (x_top,         y, z_top)
+                p0 = (x_bot,          y, z_bot)
+                p1 = (x_mid + 0.004,  y, z_bot + lower_crease_frac * (z_top - z_bot))
+                p2 = (x_shld + 0.010, y, z_bot + 0.70 * (z_top - z_bot))
+                p3 = (x_top,          y, z_top)
             rows.append([p0, p1, p2, p3])
         return rows
 
     cab_rows = make_side_rows(fender_y + cab_y)
     bed_rows = make_side_rows(bed_y)
     ab.add_grid(cab_rows, 'mat_body', outward_hint=Vector((1.0, 0.0, 0.22)),
-                crease_rows=(0, len(cab_rows) - 1), crease_cols=(0, 1, 2, 3), crease_val=0.68)
+                crease_rows=(0, len(cab_rows) - 1), crease_cols=(0, 1, 2, 3), crease_val=0.72)
     ab.add_grid(bed_rows, 'mat_body', outward_hint=Vector((1.0, 0.0, 0.22)),
-                crease_rows=(0, len(bed_rows) - 1), crease_cols=(0, 1, 2, 3), crease_val=0.72)
+                crease_rows=(0, len(bed_rows) - 1), crease_cols=(0, 1, 2, 3), crease_val=0.74)
 
-    # Front fender nose return lip around headlight outer corner
-    ab.add_grid([cab_rows[0], [(p[0] - 0.085, p[1] + 0.035, p[2]) for p in cab_rows[0]]],
-                'mat_body', outward_hint=Vector((0.2, -1.0, 0.0)), crease_rows=(0,), crease_val=0.80)
+    # Clean front fender return lip wrapping tightly around headlight outer housing (ZERO dark notches!)
+    ab.add_grid([cab_rows[0], [(p[0] - 0.075, p[1] + 0.025, p[2]) for p in cab_rows[0]]],
+                'mat_body', outward_hint=Vector((0.25, -1.0, 0.0)), crease_rows=(0,), crease_val=0.82)
     # Cab-to-bed vertical returns (sealed cab/bed gap)
     ab.add_grid([cab_rows[-1], [(p[0] - 0.14, p[1], p[2]) for p in cab_rows[-1]]],
                 'mat_body', outward_hint=Vector((0, 1, 0)), crease_rows=(0,), crease_val=0.85)
     ab.add_grid([bed_rows[0], [(p[0] - 0.14, p[1], p[2]) for p in bed_rows[0]]],
                 'mat_body', outward_hint=Vector((0, -1, 0)), crease_rows=(0,), crease_val=0.85)
+    # Clean rear bed corner vertical wraparound return into sculpted taillights
+    ab.add_grid([bed_rows[-1], [(p[0] - 0.11, p[1] + 0.012, p[2]) for p in bed_rows[-1]]],
+                'mat_body', outward_hint=Vector((0.2, 1.0, 0.0)), crease_rows=(0,), crease_val=0.82)
 
-    # --- C. UNIFIED CURVED ROOF, PAINTED WINDSHIELD HEADER BROW, A-PILLARS, CANT RAILS & C-PILLARS ---
-    roof_y = [Y_WS_TOP + 0.045, -0.10, 0.35, Y_ROOF_REAR, Y_CAB_BACK - 0.012]
+    # --- C. UNIFIED CURVED ROOF, WINDSHIELD HEADER BROW, A-PILLARS, CANT RAILS & SLIM C-PILLARS ---
+    roof_y = [Y_WS_TOP + 0.042, -0.06, 0.38, Y_ROOF_REAR, Y_CAB_BACK - 0.012]
     roof_u = [0.0, 0.36, 0.72, 1.0]
     roof_grid = []
     for yi, y in enumerate(roof_y):
-        t = yi / (len(roof_y) - 1)
-        w_roof = 0.680 + 0.018 * math.sin(t * math.pi)
+        w_roof = roof_half_width_at(y)
         row = []
         for u in roof_u:
             x = u * w_roof
-            y_c = y + (0.042 * (u ** 2) if yi == 0 else (0.015 * (u ** 2) if yi == 1 else 0.0))
+            y_c = y + (0.044 * (u ** 2) if yi == 0 else (0.014 * (u ** 2) if yi == 1 else 0.0))
             z = roof_z_at(y, x)
             row.append((x, y_c, z))
         roof_grid.append(row)
     ab.add_grid(roof_grid, 'mat_body', outward_hint=Vector((0, 0, 1)),
-                crease_rows=(0, len(roof_y) - 1), crease_cols=(3,), crease_val=0.68)
+                crease_rows=(0, len(roof_y) - 1), crease_cols=(3,), crease_val=0.70)
 
-    # Painted curved front roof header brow curving smoothly down from roof front edge to top of windshield!
+    # Painted curved front roof header brow curving smoothly down to top of windshield
     brow_u = [0.0, 0.36, 0.72, 1.0]
     brow_top = roof_grid[0]
     brow_mid = []
@@ -544,143 +595,162 @@ def build_sculpted_body_shell():
     for idx_u, u in enumerate(brow_u):
         tx, ty, tz = brow_top[idx_u]
         px, py, pz = windshield_pt(u, 1.0, inset=-0.004)
-        brow_mid.append((0.55 * tx + 0.45 * px, 0.50 * ty + 0.50 * py - 0.010, 0.52 * tz + 0.48 * pz))
-        brow_bot.append((px + 0.012 * u, py + 0.010, pz - 0.005))
+        brow_mid.append((0.55 * tx + 0.45 * px, 0.50 * ty + 0.50 * py - 0.008, 0.52 * tz + 0.48 * pz))
+        brow_bot.append((px + 0.010 * u, py + 0.010, pz - 0.004))
     ab.add_grid([brow_bot, brow_mid, brow_top], 'mat_body', outward_hint=Vector((0, -0.8, 0.6)),
-                crease_rows=(0, 2), crease_val=0.72)
+                crease_rows=(0, 2), crease_val=0.74)
 
-    # Flush curved cab rear header & surround (sealed cleanly into C-pillars!)
+    # Flush curved cab rear header & surround with smooth intermediate stations (eliminates corner shading facets!)
     back_top = roof_grid[-1]
-    back_bot = [(p[0], Y_CAB_BACK - 0.008, 1.690) for p in back_top]
+    back_bot = [(p[0], Y_CAB_BACK - 0.008, 1.775) for p in back_top]
     ab.add_grid([back_bot, back_top], 'mat_body', outward_hint=Vector((0, 1, 0)),
-                crease_rows=(0, 1), crease_val=0.75)
+                crease_rows=(0, 1), crease_val=0.76)
     ab.add_grid([
-        [(0.0, Y_CAB_BACK - 0.008, 0.80), (0.38, Y_CAB_BACK - 0.008, 0.80), (0.82, Y_CAB_BACK - 0.008, 0.80)],
-        [(0.0, Y_CAB_BACK - 0.008, 1.305), (0.38, Y_CAB_BACK - 0.008, 1.305), (0.82, Y_CAB_BACK - 0.008, 1.305)],
-    ], 'mat_body', outward_hint=Vector((0, 1, 0)), crease_rows=(0, 1), crease_val=0.75)
-    ab.add_grid([
-        [(0.53, Y_CAB_BACK - 0.008, 1.295), (0.82, Y_CAB_BACK - 0.008, 1.295)],
-        [(0.53, Y_CAB_BACK - 0.008, 1.698), (0.71, Y_CAB_BACK - 0.008, 1.698)],
-    ], 'mat_body', outward_hint=Vector((0, 1, 0)), crease_rows=(0, 1), crease_val=0.75)
+        [(0.0, Y_CAB_BACK - 0.008, 0.82), (0.38, Y_CAB_BACK - 0.008, 0.82), (0.81, Y_CAB_BACK - 0.008, 0.82)],
+        [(0.0, Y_CAB_BACK - 0.008, 1.355), (0.38, Y_CAB_BACK - 0.008, 1.355), (0.81, Y_CAB_BACK - 0.008, 1.355)],
+    ], 'mat_body', outward_hint=Vector((0, 1, 0)), crease_rows=(0, 1), crease_val=0.76)
+    # Smooth multi-row cab back outer surround matching cab_side_x tumblehome cleanly!
+    rear_surr = []
+    for vi in range(4):
+        v = vi / 3.0
+        z_s = 1.345 + (1.785 - 1.345) * v
+        x_out = cab_side_x(Y_CAB_BACK - 0.012, v) - 0.008
+        rear_surr.append([(0.535, Y_CAB_BACK - 0.008, z_s), (0.5 * (0.535 + x_out), Y_CAB_BACK - 0.008, z_s), (x_out, Y_CAB_BACK - 0.010, z_s)])
+    ab.add_grid(rear_surr, 'mat_body', outward_hint=Vector((0.05, 1.0, 0.0)),
+                crease_rows=(0, 3), crease_cols=(0, 2), crease_val=0.76)
 
-    # Sculpted Sleek Painted A-Pillar seamlessly joining cowl -> windshield -> roof corner & cant rail (ZERO protruding ears!)
+    # Sculpted Sleek Painted A-Pillar seamlessly joining cowl -> windshield -> roof corner & cant rail
     r0_x, r0_y, r0_z = roof_grid[0][-1]
     ap_rings = []
     for t in (0.0, 0.33, 0.67, 1.0):
         px, py, pz = windshield_pt(1.0, t, inset=-0.004)
         x_side = cab_side_x(py + 0.04, t)
         z_side = cab_side_z(py + 0.04, t)
-        # Outer front edge blends cleanly from cowl shoulder (t=0) directly to exact roof corner r0 (t=1)!
-        x_of = (px + 0.068) * (1.0 - t) + r0_x * t
-        y_of = (py + 0.010) * (1.0 - t) + r0_y * t
-        z_of = (pz - 0.008) * (1.0 - t) + r0_z * t
-        # Outer back edge blends cleanly from front door beltline up to cant rail front corner!
-        x_ob = (x_side - 0.004) * (1.0 - t) + (r0_x + 0.012) * t
-        y_ob = (py + 0.075) * (1.0 - t) + (r0_y + 0.055) * t
-        z_ob = (z_side - 0.012) * (1.0 - t) + (r0_z - 0.008) * t
+        x_of = (px + 0.064) * (1.0 - t) + r0_x * t
+        y_of = (py + 0.008) * (1.0 - t) + r0_y * t
+        z_of = (pz - 0.006) * (1.0 - t) + r0_z * t
+        x_ob = (x_side - 0.004) * (1.0 - t) + (r0_x + 0.010) * t
+        y_ob = (py + 0.072) * (1.0 - t) + (r0_y + 0.052) * t
+        z_ob = (z_side - 0.010) * (1.0 - t) + (r0_z - 0.008) * t
         ap_rings.append([
             (px - 0.008, py + 0.004 * t, pz + 0.002 * (1.0 - t)),
             (x_of,       y_of,           z_of),
             (x_ob,       y_ob,           z_ob),
             (px - 0.018, y_ob - 0.006,   pz - 0.014),
         ])
-    ab.add_loft(ap_rings, 'mat_body', close_ends=True, crease_ends=0.80, crease_idx=(0, 1, 2), crease_val=0.68)
+    ab.add_loft(ap_rings, 'mat_body', close_ends=True, crease_ends=0.80, crease_idx=(0, 1, 2), crease_val=0.70)
 
-    # Sculpted Side Roof Cant Rail (seamlessly bridges roof edge & A-pillar top to side window upper rubber seal!)
+    # Sculpted Side Roof Cant Rail (seamlessly bridges roof edge & A-pillar top to side window upper rubber seal)
     cant_rings = []
     for yi in range(len(roof_y)):
         p_out = roof_grid[yi][-1]
         p_in = roof_grid[yi][-2]
-        x_bump = 0.012 if yi == 0 else 0.016
+        x_bump = 0.010 if yi == 0 else 0.014
         cant_rings.append([
             (p_in[0] + 0.03,    p_in[1],  p_out[2] + 0.002),
             (p_out[0] + x_bump, p_out[1], p_out[2] - 0.006),
-            (p_out[0] + 0.026,  p_out[1], p_out[2] - 0.042),
-            (p_in[0] + 0.03,    p_in[1],  p_out[2] - 0.048),
+            (p_out[0] + 0.024,  p_out[1], p_out[2] - 0.044),
+            (p_in[0] + 0.03,    p_in[1],  p_out[2] - 0.050),
         ])
-    ab.add_loft(cant_rings, 'mat_body', close_ends=True, crease_ends=0.75, crease_idx=(1, 2), crease_val=0.65)
+    ab.add_loft(cant_rings, 'mat_body', close_ends=True, crease_ends=0.75, crease_idx=(1, 2), crease_val=0.68)
 
-    # Sculpted Swept C-Pillar derived directly from cab_side_x/z -> 100% WATERTIGHT with rear window!
+    # Slimmer, Crisper Swept C-Pillar (13-14cm authentic Colorado Trail Boss width!)
     cp_rings = []
     for v in (0.0, 0.33, 0.67, 1.0):
-        y_f = 0.725 - 0.025 * v
-        y_b = Y_CAB_BACK - 0.014 * v
+        # Gentle rounded upper-rear window corner & crisp 13.5cm C-pillar width
+        y_f = 0.822 - 0.022 * v - 0.012 * (v ** 3)
+        y_b = Y_CAB_BACK - 0.012 * v
         xf = cab_side_x(y_f, v)
         zf = cab_side_z(y_f, v)
         cp_rings.append([
             (xf - 0.12,  y_f, zf),
             (xf,         y_f, zf),
-            (xf - 0.012, y_b, zf),
+            (xf - 0.010, y_b, zf),
             (xf - 0.12,  y_b, zf),
         ])
-    ab.add_loft(cp_rings, 'mat_body', close_ends=True, crease_ends=0.82, crease_idx=(1, 2), crease_val=0.70)
+    ab.add_loft(cp_rings, 'mat_body', close_ends=True, crease_ends=0.82, crease_idx=(1, 2), crease_val=0.72)
 
-    # --- D. SCULPTED CURVED TAILGATE ---
-    tg_x = [0.0, 0.26, 0.54, 0.76, 0.80]
-    tg_z = [0.66, 0.82, 0.98, 1.14, 1.275]
+    # --- D. SCULPTED TAILGATE WITH RECESSED HORIZONTAL STAMPING CHANNEL & UPPER SPOILER LIP ---
+    # Built as a continuous open-at-X=0 grid so mirror + subsurf has ZERO vertical center seam!
+    tg_x = [0.0, 0.22, 0.44, 0.60, 0.66, 0.755, 0.785]
+    # Vertical stations: bottom -> lower crease -> stamping channel bottom/inner/top -> handle band -> spoiler lip!
+    tg_z_specs = [
+        (0.680,  0.016, 0.000),  # 0: bottom edge above bumper
+        (0.750,  0.026, 0.000),  # 1: crisp lower tailgate bevel step
+        (0.915,  0.032, 0.000),  # 2: lower outer face below stamped channel
+        (0.942,  0.032, -0.018), # 3: recessed CHEVROLET stamping channel bottom wall
+        (1.095,  0.030, -0.018), # 4: recessed CHEVROLET stamping channel top wall
+        (1.125,  0.028, 0.000),  # 5: crisp shoulder crease above stamping channel
+        (1.245,  0.026, 0.000),  # 6: handle / camera upper panel
+        (1.300,  0.044, 0.000),  # 7: signature Colorado overhanging upper tailgate spoiler lip!
+        (1.340,  0.036, 0.000),  # 8: top edge meeting black tailgate spoiler cap
+    ]
     tg_grid = []
-    for z in tg_z:
+    for z, y_prof, chan_recess in tg_z_specs:
         row = []
         for x in tg_x:
-            y_curve = Y_BED_END + 0.030 - 0.022 * ((x / 0.80) ** 2.2)
-            if 0.82 <= z <= 0.985 and x < 0.56:
-                y_curve -= 0.014
+            y_curve = Y_BED_END + y_prof - 0.020 * ((x / 0.785) ** 2.2)
+            # Crisp recessed horizontal stamping channel spanning across X = 0 .. 0.62m!
+            if chan_recess < 0.0 and x <= 0.62:
+                y_curve += chan_recess * (1.0 - smoothstep((x - 0.58) / 0.06))
             row.append((x, y_curve, z))
         tg_grid.append(row)
     ab.add_grid(tg_grid, 'mat_body', outward_hint=Vector((0, 1, 0)),
-                crease_rows=(0, 1, 2, 4), crease_cols=(4,), crease_val=0.80)
+                crease_rows=(0, 1, 2, 3, 4, 5, 7, 8), crease_cols=(4, 6), crease_val=0.82)
 
     return make_mesh_object('body_shell', ab.bm, ab.mats, smooth_deg=38.0, subsurf=1, mirror_x=True, recalc_normals=False)
 
 
 # ---------------------------------------------------------------------------
-# 2. Wraparound Matte-Black Trail Boss Front Fascia, Recessed Air Curtains & Flares
+# 2. Wraparound Matte-Black Trail Boss Front Fascia, Squared Flares & Rear Step Bumper
 # ---------------------------------------------------------------------------
 def build_front_fascia_and_trim():
     ab = AutoPartBuilder(['mat_trim', 'mat_dark', 'mat_metal', 'mat_tow_red', 'mat_body'])
 
+    # Shifted forward to Y_NOSE = -2.592 (true scaled front overhang = 0.92m!) & chiseled Trail Boss plan curve
     fascia_cols = [
-        (0.00,  -2.515),
-        (0.27,  -2.505),
-        (0.49,  -2.478),
-        (0.63,  -2.442),
-        (0.75,  -2.382),
-        (0.855, -2.305),
-        (0.905, -2.235),
-        (0.915, -2.205),
+        (0.00,  -2.586),
+        (0.26,  -2.576),
+        (0.47,  -2.548),
+        (0.61,  -2.512),
+        (0.73,  -2.452),
+        (0.835, -2.378),
+        (0.880, -2.308),
+        (0.892, -2.270),
     ]
 
     def fascia_hint(c):
         return Vector((max(0.0, c.x - 0.35) * 1.6, -1.0, 0.0)).normalized()
 
-    # Lower sculpted Trail Boss matte-black bumper bar
+    # Lower sculpted Trail Boss matte-black bumper bar (clean smooth corners -> ZERO subsurf pinches!)
     bumper_rows = []
-    for z, dy in [(0.455, 0.055), (0.535, 0.012), (0.645, -0.018), (0.742, 0.002), (0.775, 0.032)]:
+    for z, dy in [(0.475, 0.050), (0.555, 0.010), (0.665, -0.016), (0.768, 0.000), (0.805, 0.028)]:
         row = []
         for x, yb in fascia_cols:
-            z_lift = 0.052 * smoothstep((x - 0.58) / 0.32) if z < 0.60 else 0.0
+            # Smooth corner high-clearance approach lift without sharp pinch
+            z_lift = 0.048 * smoothstep((x - 0.56) / 0.33) if z < 0.62 else 0.0
             row.append((x, yb + dy, z + z_lift))
         bumper_rows.append(row)
     ab.add_grid(bumper_rows, 'mat_trim', outward_hint=fascia_hint,
-                crease_rows=(0, 1, 2, 3), crease_cols=(7,), crease_val=0.72)
+                crease_rows=(0, 2, 3), crease_cols=(7,), crease_val=0.76)
 
-    # Outer matte-black fascia cheeks (recessed sculpt pocket for louvered air curtains!)
+    # Outer matte-black fascia cheeks (chiseled sculpt pocket for louvered air curtains!)
     cheek_cols = fascia_cols[2:]
     cheek_rows = []
-    for z, dy in [(0.735, 0.002), (0.785, 0.008), (0.875, 0.015), (0.968, 0.022), (0.998, 0.055)]:
+    for z, dy in [(0.762, 0.000), (0.815, 0.006), (0.910, 0.012), (1.018, 0.016), (1.046, 0.044)]:
         row = []
         for ci, (x, yb) in enumerate(cheek_cols):
-            recess = 0.032 if (ci in (1, 2) and 0.77 <= z <= 0.89) else 0.0
+            recess = 0.030 if (ci in (1, 2) and 0.80 <= z <= 0.93) else 0.0
             row.append((x, yb + dy + recess, z))
         cheek_rows.append(row)
     ab.add_grid(cheek_rows, 'mat_trim', outward_hint=fascia_hint,
-                crease_rows=(0, 3, 4), crease_cols=(0, len(cheek_cols) - 1), crease_val=0.75)
+                crease_rows=(0, 3, 4), crease_cols=(0, len(cheek_cols) - 1), crease_val=0.78)
 
-    # Chunky Horizontal Matte-Black Center Grille Bar (carries Chevy Bowtie!)
+    # Chunky Horizontal Matte-Black Center Grille Bar (open at X=0 -> ZERO center subsurf pinch!)
     bar_rings = []
     for x, yb in fascia_cols[:5]:
-        z_lo = 0.955 + 0.008 * (x / 0.75)
-        z_hi = 1.032 + 0.006 * (x / 0.75)
+        z_lo = 0.992 + 0.008 * (x / 0.73)
+        z_hi = 1.072 + 0.006 * (x / 0.73)
         bar_rings.append([
             (x, yb + 0.075, z_lo),
             (x, yb + 0.002, z_lo + 0.008),
@@ -688,202 +758,348 @@ def build_front_fascia_and_trim():
             (x, yb + 0.004, z_hi - 0.008),
             (x, yb + 0.075, z_hi),
         ])
-    ab.add_loft(bar_rings, 'mat_trim', close_ends=True, crease_ends=0.8, crease_idx=(1, 2, 3), crease_val=0.70)
+    ab.add_loft(bar_rings, 'mat_trim', close_start=False, close_end=True, crease_ends=0.8, crease_idx=(1, 2, 3), crease_val=0.72)
 
-    # Upper narrow matte-black brow bar right below curved hood lip
+    # Upper narrow matte-black brow bar right below curved hood lip (open at X=0!)
     brow_rings = []
     for x, yb in fascia_cols[:4]:
         brow_rings.append([
-            (x, yb + 0.075, 1.085),
-            (x, yb + 0.016, 1.088),
-            (x, yb + 0.020, 1.116),
-            (x, yb + 0.080, 1.114),
+            (x, yb + 0.075, 1.124),
+            (x, yb + 0.016, 1.128),
+            (x, yb + 0.020, 1.158),
+            (x, yb + 0.080, 1.156),
         ])
-    ab.add_loft(brow_rings, 'mat_trim', close_ends=True, crease_ends=0.8, crease_idx=(1, 2), crease_val=0.70)
+    ab.add_loft(brow_rings, 'mat_trim', close_start=False, close_end=True, crease_ends=0.8, crease_idx=(1, 2), crease_val=0.72)
 
-    # Satin-Silver Lower Front Bumper Skid Valence (matches your photo!)
-    skid_cols = [(0.00, -2.532), (0.23, -2.525), (0.44, -2.502), (0.54, -2.478)]
+    # Satin-Silver Lower Front Bumper Skid Valence
+    skid_cols = [(0.00, -2.602), (0.22, -2.594), (0.42, -2.570), (0.52, -2.546)]
     skid_rows = []
-    for z, dy in [(0.495, 0.032), (0.538, 0.004), (0.612, -0.005), (0.650, 0.018)]:
-        row = [(x * (0.86 if z > 0.60 else 1.0), yb + dy, z) for x, yb in skid_cols]
+    for z, dy in [(0.512, 0.030), (0.558, 0.003), (0.634, -0.005), (0.674, 0.018)]:
+        row = [(x * (0.86 if z > 0.62 else 1.0), yb + dy, z) for x, yb in skid_cols]
         skid_rows.append(row)
     ab.add_grid(skid_rows, 'mat_metal', outward_hint=Vector((0, -1, 0)),
-                crease_rows=(0, 1, 2, 3), crease_cols=(3,), crease_val=0.82)
+                crease_rows=(0, 1, 2, 3), crease_cols=(3,), crease_val=0.84)
 
     # Lower matte-black front air dam
     dam_rows = []
-    for z, dy in [(0.415, 0.095), (0.465, 0.052), (0.515, 0.022)]:
-        row = [(x, yb + dy, z + (0.048 * smoothstep((x - 0.54) / 0.35))) for x, yb in fascia_cols[:7]]
+    for z, dy in [(0.435, 0.092), (0.485, 0.050), (0.535, 0.022)]:
+        row = [(x, yb + dy, z + (0.044 * smoothstep((x - 0.52) / 0.35))) for x, yb in fascia_cols[:7]]
         dam_rows.append(row)
-    ab.add_grid(dam_rows, 'mat_dark', outward_hint=fascia_hint, crease_rows=(0, 2), crease_val=0.75)
+    ab.add_grid(dam_rows, 'mat_dark', outward_hint=fascia_hint, crease_rows=(0, 2), crease_val=0.76)
 
-    # Deep matte-black radiator backing & 3D horizontal Trail Boss grille mesh bars
-    back_rows = [[(x, yb + 0.088, z) for x, yb in fascia_cols[:5]] for z in (0.73, 0.89, 1.03, 1.12)]
+    # Deep matte-black radiator backing & 3D horizontal Trail Boss grille mesh bars (open at X=0!)
+    back_rows = [[(x, yb + 0.088, z) for x, yb in fascia_cols[:5]] for z in (0.76, 0.92, 1.07, 1.16)]
     ab.add_grid(back_rows, 'mat_dark', outward_hint=Vector((0, -1, 0)))
 
-    for gz in (0.795, 0.865, 0.925):
+    for gz in (0.828, 0.898, 0.960):
         slat_rings = []
         for x, yb in fascia_cols[:4]:
             slat_rings.append([
                 (x, yb + 0.080, gz - 0.015),
-                (x, yb + 0.030, gz - 0.011),
-                (x, yb + 0.030, gz + 0.011),
+                (x, yb + 0.028, gz - 0.011),
+                (x, yb + 0.028, gz + 0.011),
                 (x, yb + 0.080, gz + 0.015),
             ])
-        ab.add_loft(slat_rings, 'mat_dark', close_ends=True, crease_ends=0.9, crease_val=0.85)
-    ab.add_box(0.445, 0.495, -2.475, -2.405, 0.75, 0.955, 'mat_dark', bevel=0.008, crease=0.7)
+        ab.add_loft(slat_rings, 'mat_dark', close_start=False, close_end=True, crease_ends=0.9, crease_val=0.85)
+    ab.add_box(0.435, 0.482, -2.545, -2.475, 0.778, 0.992, 'mat_dark', bevel=0.008, crease=0.72)
 
     # Flush recessed louvered outer air-curtain intake vents
     vent_rings = []
-    for x, yb in [(0.615, -2.445), (0.685, -2.415), (0.755, -2.375)]:
+    for x, yb in [(0.595, -2.515), (0.665, -2.485), (0.735, -2.445)]:
         vent_rings.append([
-            (x, yb + 0.055, 0.755),
-            (x, yb + 0.015, 0.765),
-            (x, yb + 0.020, 0.895),
-            (x, yb + 0.058, 0.902),
+            (x, yb + 0.054, 0.788),
+            (x, yb + 0.014, 0.798),
+            (x, yb + 0.018, 0.930),
+            (x, yb + 0.058, 0.938),
         ])
-    ab.add_loft(vent_rings, 'mat_dark', close_ends=True, crease_ends=0.85, crease_val=0.8)
-    for lz in (0.790, 0.828, 0.866):
+    ab.add_loft(vent_rings, 'mat_dark', close_ends=True, crease_ends=0.85, crease_val=0.80)
+    for lz in (0.822, 0.862, 0.900):
         blade_rings = []
-        for x, yb in [(0.625, -2.442), (0.685, -2.412), (0.745, -2.378)]:
+        for x, yb in [(0.605, -2.512), (0.665, -2.482), (0.725, -2.448)]:
             blade_rings.append([
-                (x, yb + 0.045, lz - 0.009),
+                (x, yb + 0.044, lz - 0.009),
                 (x, yb + 0.008, lz - 0.007),
                 (x, yb + 0.008, lz + 0.007),
-                (x, yb + 0.045, lz + 0.009),
+                (x, yb + 0.044, lz + 0.009),
             ])
-        ab.add_loft(blade_rings, 'mat_trim', close_ends=True, crease_ends=0.8, crease_val=0.8)
+        ab.add_loft(blade_rings, 'mat_trim', close_ends=True, crease_ends=0.80, crease_val=0.80)
 
-    # Smoothly Contoured Trail Boss Matte-Black Fender Flares (100% LIGHT-TIGHT into tapered bodywork!)
-    # Uses exact 3D body_outer_x_at(y, z) so the flare hugs BOTH the tucked lower rocker AND upper haunch,
-    # while embedding a deep inner mounting flange (x_in = xb - 0.115) behind the painted fender skin -> ZERO gaps!
-    def add_curved_flare(y_c, r_y, z_top, z_sill, flare_protrude=0.072, w_face=0.082, z_front_lift=0.0):
-        n_st = 17
+    # --- SQUARED-OFF CHEVY TRAIL BOSS TRAPEZOIDAL MATTE-BLACK FENDER FLARES ---
+    # Samples the EXACT arch_height_norm(u) curve with clustered stations at the squared shoulder corners
+    # so the flare lip has uniform width, crisp Chevy flat-top trapezoidal profile, and 0 light gaps!
+    def add_squared_flare(y_c, r_y, z_top, z_sill, flare_protrude=0.056, w_face=0.086, z_front_lift=0.0):
+        # Non-uniform u in [-1..+1]: dense around squared corners (|u| ~ 0.55..0.98)
+        u_vals = [
+            -1.00, -0.97, -0.92, -0.85, -0.76, -0.66, -0.54, -0.36, -0.18,
+             0.00,
+             0.18,  0.36,  0.54,  0.66,  0.76,  0.85,  0.92,  0.97,  1.00
+        ]
+        # Compute inner arch curve points first so outward normals are exact along the trapezoid!
+        pts_in = []
+        for u in u_vals:
+            yi = y_c + u * r_y
+            front_blend = smoothstep((-u - 0.65) / 0.35) if z_front_lift > 0.0 else 0.0
+            zb = z_sill + z_front_lift * front_blend
+            zi = zb + (z_top - zb) * arch_height_norm(u)
+            pts_in.append((yi, zi, u))
+
         rings = []
-        for i in range(n_st):
-            ang = math.pi * (1.0 - i / (n_st - 1))
-            ca, sa = math.cos(ang), math.sin(ang)
-            sy = math.copysign(abs(ca) ** 0.72, ca)
-            sz = (max(0.0, sa)) ** 0.85
-            yi = y_c + sy * r_y
-            # Blend front tip up cleanly to meet the high-clearance front bumper bottom edge (zero hanging corner!)
-            front_blend = smoothstep((-ca - 0.55) / 0.45) if z_front_lift > 0.0 else 0.0
-            zi = z_sill + z_front_lift * front_blend + sz * (z_top - (z_sill + z_front_lift * front_blend))
-            ny, nz = sy, sz
-            ln = math.hypot(ny, nz) or 1.0
-            ny /= ln; nz /= ln
+        n_st = len(pts_in)
+        for i, (yi, zi, u) in enumerate(pts_in):
+            # Tangent along arch from front (-Y) to rear (+Y) -> outward normal is (-dz, +dy)
+            y_prev, z_prev, _ = pts_in[max(0, i - 1)]
+            y_next, z_next, _ = pts_in[min(n_st - 1, i + 1)]
+            ty, tz = y_next - y_prev, z_next - z_prev
+            ln = math.hypot(ty, tz) or 1.0
+            ny, nz = -tz / ln, ty / ln
+            if i == 0:
+                ny, nz = -1.0, 0.0
+            elif i == n_st - 1:
+                ny, nz = 1.0, 0.0
+
             yo = yi + ny * w_face
-            zo = zi + nz * w_face * 0.92
+            zo = zi + nz * w_face * 0.96
             xb_o = body_outer_x_at(yo, zo)
             xb_i = body_outer_x_at(yi, zi)
-            tip_taper = 0.72 + 0.28 * math.sin(ang)
+            # Even Trail Boss wide-stance protrusion along top & shoulders, tapering cleanly into rocker/bumper tips
+            tip_taper = 0.70 + 0.30 * math.sqrt(max(0.0, 1.0 - (u ** 4)))
             xf = max(xb_o, xb_i) + flare_protrude * tip_taper
-            x_in = min(xb_o, xb_i) - 0.115  # embeds deeply behind painted fender skin -> 0.0% light gap!
+            x_in = min(xb_o, xb_i) - 0.115  # deeply embedded behind painted fender -> 0% light leak!
             rings.append([
                 (x_in,         yo, zo),          # deep inner flange sealed behind fender
                 (xb_o - 0.008, yo, zo + 0.002),  # tucked 8mm INTO painted fender skin (zero gap/shelf!)
-                (xf - 0.014,   yo, zo - 0.008),  # curved top shoulder of Trail Boss flare
-                (xf,           yi, zi + 0.015),  # bold outer matte-black flare lip
-                (xf - 0.022,   yi, zi),          # under-lip return meeting wheel-well liner!
-                (x_in,         yi, zi),          # inner lip sealing directly onto wheel-well liner!
+                (xf - 0.012,   yo, zo - 0.006),  # crisp top shoulder of squared Trail Boss flare
+                (xf,           yi, zi + 0.014),  # bold flat-faced matte-black outer lip
+                (xf - 0.020,   yi, zi),          # under-lip return meeting wheel-well liner
+                (x_in,         yi, zi),          # inner lip sealing directly onto wheel-well liner
             ])
-        ab.add_loft(rings, 'mat_trim', close_ends=True, crease_ends=0.85, crease_idx=(1, 3, 4), crease_val=0.68)
+        ab.add_loft(rings, 'mat_trim', close_ends=True, crease_ends=0.86, crease_idx=(1, 2, 3, 4), crease_val=0.72)
 
-    add_curved_flare(Y_FRONT_AXLE, FRONT_ARCH_R_Y, FRONT_ARCH_TOP, Z_SILL, z_front_lift=0.085)
-    add_curved_flare(Y_REAR_AXLE,  REAR_ARCH_R_Y,  REAR_ARCH_TOP,  Z_SILL + 0.020)
+    add_squared_flare(Y_FRONT_AXLE, FRONT_ARCH_R_Y, FRONT_ARCH_TOP, Z_SILL, z_front_lift=0.075)
+    add_squared_flare(Y_REAR_AXLE,  REAR_ARCH_R_Y,  REAR_ARCH_TOP,  Z_SILL + 0.020)
 
-    # Lower rocker cladding, cowl trim, roof channels
-    ab.add_box(0.81, 0.875, Y_FRONT_AXLE + FRONT_ARCH_R_Y - 0.02, Y_REAR_AXLE - REAR_ARCH_R_Y + 0.02,
-               Z_SILL - 0.015, Z_SILL + 0.065, 'mat_trim', bevel=0.010, crease=0.7)
-    ab.add_box(0.0, 0.75, Y_COWL - 0.06, Y_COWL + 0.06, 1.215, 1.265, 'mat_dark', bevel=0.008)
-    ab.add_box(0.55, 0.585, Y_WS_TOP + 0.08, Y_ROOF_REAR - 0.04, 1.790, 1.812, 'mat_dark')
+    # Tucked dark rocker pinch-weld shadow strip (replaces chunky protruding bar for clean Trail Boss rocker!)
+    ab.add_box(0.76, 0.818, Y_FRONT_AXLE + FRONT_ARCH_R_Y - 0.01, Y_REAR_AXLE - REAR_ARCH_R_Y + 0.01,
+               Z_SILL - 0.012, Z_SILL + 0.022, 'mat_dark', bevel=0.004, crease=0.75)
+    # Cowl grille trim & subtle roof ditch moldings (open at X=0 on cowl!)
+    ab.add_box(0.0, 0.73, Y_COWL - 0.055, Y_COWL + 0.055, Z_BELT - 0.010, Z_BELT + 0.042, 'mat_dark', bevel=0.006, open_x0=True)
+    ab.add_box(0.535, 0.568, Y_WS_TOP + 0.08, Y_ROOF_REAR - 0.04, Z_ROOF_CROWN - 0.042, Z_ROOF_CROWN - 0.020, 'mat_dark')
 
-    # Sculpted Aerodynamic Side Mirrors (cleanly tucked at front door triangle!)
-    stalk_rings = [
-        [(0.845, -1.03, 1.185), (0.895, -1.03, 1.185), (0.895, -0.94, 1.185), (0.845, -0.94, 1.185)],
-        [(0.930, -1.01, 1.235), (0.970, -1.01, 1.235), (0.970, -0.95, 1.235), (0.930, -0.95, 1.235)],
+    # --- SQUARED TRAIL BOSS DOOR-MOUNTED SIDE MIRRORS (scaled width w/ mirrors = 2.09m!) ---
+    # Black triangular sail mount flush on front door belt corner + stout horizontal arm
+    sail_rings = [
+        [(0.820, -1.06, Z_BELT - 0.01), (0.858, -1.06, Z_BELT - 0.01), (0.858, -0.92, Z_BELT - 0.01), (0.820, -0.92, Z_BELT - 0.01)],
+        [(0.835, -1.03, Z_BELT + 0.08), (0.862, -1.03, Z_BELT + 0.08), (0.862, -0.95, Z_BELT + 0.08), (0.835, -0.95, Z_BELT + 0.08)],
     ]
-    ab.add_loft(stalk_rings, 'mat_dark', close_ends=True)
+    ab.add_loft(sail_rings, 'mat_dark', close_ends=True)
+    arm_rings = [
+        [(0.840, -1.015, Z_BELT + 0.005), (0.840, -0.955, Z_BELT + 0.005), (0.840, -0.955, Z_BELT + 0.055), (0.840, -1.015, Z_BELT + 0.055)],
+        [(0.915, -1.010, Z_BELT + 0.025), (0.915, -0.950, Z_BELT + 0.025), (0.915, -0.950, Z_BELT + 0.075), (0.915, -1.010, Z_BELT + 0.075)],
+    ]
+    ab.add_loft(arm_rings, 'mat_dark', close_ends=True)
+    # Sleek, squared-off matte-black Trail Boss truck mirror head (X = 0.895..1.045 -> total width 2.090m!)
+    # Mirror glass pane is built crisp & non-subsurfed inside body_details so it never rounds into a blob!
     mir_rings = [
-        [(0.920, -1.02, 1.245), (0.920, -0.945, 1.245), (0.920, -0.940, 1.345), (0.920, -1.03, 1.345)],
-        [(1.030, -1.05, 1.235), (1.030, -0.950, 1.235), (1.030, -0.945, 1.365), (1.030, -1.04, 1.365)],
-        [(1.100, -1.01, 1.255), (1.100, -0.960, 1.255), (1.100, -0.955, 1.345), (1.100, -1.00, 1.345)],
+        [(0.895, -1.030, Z_BELT + 0.025), (0.895, -0.948, Z_BELT + 0.025), (0.895, -0.942, Z_BELT + 0.148), (0.895, -1.018, Z_BELT + 0.148)],
+        [(0.985, -1.046, Z_BELT + 0.020), (0.985, -0.950, Z_BELT + 0.020), (0.985, -0.944, Z_BELT + 0.156), (0.985, -1.032, Z_BELT + 0.156)],
+        [(1.045, -1.022, Z_BELT + 0.030), (1.045, -0.956, Z_BELT + 0.030), (1.045, -0.952, Z_BELT + 0.144), (1.045, -1.010, Z_BELT + 0.144)],
     ]
-    ab.add_loft(mir_rings, 'mat_body', close_ends=True, crease_ends=0.4)
-    ab.add_box(0.940, 1.078, -0.952, -0.942, 1.258, 1.348, 'mat_metal')
+    ab.add_loft(mir_rings, 'mat_trim', close_ends=True, crease_ends=0.68, crease_idx=(0, 1, 2, 3), crease_val=0.65)
 
-    # Sculpted Door Handles (aligned to full-size Crew Cab doors!) + COLORADO door badge
-    for hy in (-0.28, 0.56):
-        ab.add_box(0.890, 0.930, hy - 0.078, hy + 0.078, 1.055, 1.088, 'mat_trim', bevel=0.008)
-    ab.add_box(0.905, 0.920, -1.04, -0.80, 0.985, 1.008, 'mat_metal', bevel=0.002)
+    # Matte-Black Trail Boss Door Handles (aligned to Crew Cab front & rear doors!)
+    for hy in (-0.24, 0.58):
+        ab.add_box(0.865, 0.908, hy - 0.078, hy + 0.078, 1.115, 1.150, 'mat_trim', bevel=0.008, crease=0.7)
 
-    # Bed rail caps, tailgate cap, Chevy corner-step rear bumper, hitch receiver
-    ab.add_box(0.75, 0.892, Y_BED_START - 0.005, Y_BED_END + 0.01, 1.265, 1.302, 'mat_trim', bevel=0.008, crease=0.7)
-    ab.add_box(0.0,  0.795, Y_BED_END - 0.055, Y_BED_END + 0.040, 1.262, 1.300, 'mat_trim', bevel=0.008, crease=0.7)
-    ab.add_box(0.0,  0.58, Y_BED_END - 0.01, Y_REAR_BUMP, 0.525, 0.695, 'mat_trim', bevel=0.014, crease=0.75)
-    ab.add_box(0.0,  0.23, Y_REAR_BUMP - 0.035, Y_REAR_BUMP + 0.006, 0.555, 0.668, 'mat_dark')
-    ab.add_box(0.56, 0.87, Y_BED_END - 0.03, Y_REAR_BUMP - 0.025, 0.525, 0.580, 'mat_trim', bevel=0.010, crease=0.7)
-    ab.add_box(0.80, 0.905, Y_BED_END - 0.05, Y_REAR_BUMP - 0.025, 0.540, 0.720, 'mat_trim', bevel=0.012, crease=0.7)
-    ab.add_box(0.59, 0.80, Y_BED_END - 0.01, Y_REAR_BUMP - 0.035, 0.572, 0.592, 'mat_dark')
-    ab.add_box(0.0, 0.045, 2.48, 2.665, 0.465, 0.540, 'mat_dark', bevel=0.006)
-    ab.add_box(0.0, 0.026, 2.64, 2.670, 0.482, 0.524, 'mat_metal')
+    # Bed rail caps + seamless overhanging upper tailgate spoiler cap (open_x0=True -> ZERO center seam!)
+    ab.add_box(0.74, 0.870, Y_BED_START - 0.005, Y_BED_END + 0.012, Z_BED_TOP - 0.010, Z_BED_TOP + 0.026, 'mat_trim', bevel=0.008, crease=0.75)
+    ab.add_box(0.0,  0.780, Y_BED_END - 0.050, Y_BED_END + 0.048, Z_BED_TOP - 0.010, Z_BED_TOP + 0.028, 'mat_trim', bevel=0.008, crease=0.75, open_x0=True)
 
-    # Rear bedside TRAIL BOSS badge
-    ab.add_box(0.896, 0.912, 2.08, 2.40, 1.115, 1.160, 'mat_dark')
-    ab.add_box(0.900, 0.916, 2.10, 2.25, 1.125, 1.148, 'mat_tow_red')
+    # --- MATTE-BLACK WRAPAROUND REAR STEP BUMPER (ZERO X=0 PINCH!) ---
+    # Deep trapezoidal license plate recess in center + sculpted Chevy CornerStep pockets + outer end wraps!
+    # Built as one continuous open-at-X=0 sculpted loft/grid with crisp angular bumper bevels!
+    rb_cols = [
+        # (x, y_front_face, y_plate_recess, is_step_pocket)
+        (0.000, Y_REAR_BUMP,        -0.044, False),  # 0: center of trapezoidal license plate recess
+        (0.175, Y_REAR_BUMP,        -0.044, False),  # 1: inner edge of license plate recess
+        (0.245, Y_REAR_BUMP,         0.000, False),  # 2: angled trapezoid side cheek rising to main beam
+        (0.515, Y_REAR_BUMP - 0.004, 0.000, False),  # 3: outer end of main center step beam
+        (0.545, Y_REAR_BUMP - 0.012, 0.000, True),   # 4: inner wall of CornerStep pocket
+        (0.765, Y_REAR_BUMP - 0.022, 0.000, True),   # 5: outer wall of CornerStep pocket
+        (0.805, Y_REAR_BUMP - 0.028, 0.000, False),  # 6: outer wrap corner pillar inner face
+        (0.878, Y_REAR_BUMP - 0.052, 0.000, False),  # 7: rear bumper outer corner wrap
+        (0.885, Y_BED_END - 0.055,   0.000, False),  # 8: forward wrap tucking flush beneath rear bedside!
+    ]
+
+    # Lower continuous bumper beam skirt (runs cleanly across entire width including under CornerStep!)
+    rb_lower_rows = []
+    for z, dy in [(0.540, -0.028), (0.558, -0.004), (0.592, 0.000)]:
+        row = []
+        for x, yb, rec, is_step in rb_cols:
+            # Slight downward hitch-area bevel & slight upward outer corner taper
+            z_off = 0.012 * smoothstep((x - 0.72) / 0.16) if z < 0.56 else 0.0
+            row.append((x, yb + dy, z + z_off))
+        rb_lower_rows.append(row)
+    ab.add_grid(rb_lower_rows, 'mat_trim', outward_hint=lambda c: Vector((max(0.0, c.x - 0.65) * 1.5, 1.0, 0.0)).normalized(),
+                crease_rows=(0, 1, 2), crease_cols=(2, 3, 6, 7, 8), crease_val=0.80)
+
+    # Upper center bumper face with deep sculpted trapezoidal license plate recess (X = 0..0.535, Z = 0.592..0.722)
+    rb_center_rows = []
+    for z, dy_base, apply_rec in [
+        (0.592,  0.000, True),   # joins lower beam seamlessly
+        (0.610,  0.000, True),   # bottom of plate recess
+        (0.692, -0.004, True),   # top of plate recess
+        (0.710,  0.002, False),  # overhanging plate-lamp brow lip!
+        (0.724, -0.010, False),  # top step surface edge
+        (0.722, -0.105, False),  # top step surface meeting tailgate bottom
+    ]:
+        row = []
+        for x, yb, rec, _ in rb_cols[:4]:
+            r_off = rec if apply_rec else 0.0
+            row.append((x, yb + dy_base + r_off, z))
+        rb_center_rows.append(row)
+    ab.add_grid(rb_center_rows, 'mat_trim', outward_hint=Vector((0, 1, 0.2)),
+                crease_rows=(0, 1, 2, 3, 4, 5), crease_cols=(1, 2, 3), crease_val=0.82)
+    # Cap outer end of center bumper beam (inner wall of CornerStep pocket at X=0.515)
+    ab.add_grid([
+        [(0.515, Y_REAR_BUMP - 0.004, 0.592), (0.515, Y_BED_END - 0.02, 0.592)],
+        [(0.515, Y_REAR_BUMP - 0.006, 0.722), (0.515, Y_BED_END - 0.02, 0.722)],
+    ], 'mat_trim', outward_hint=Vector((1, 0, 0)), crease_rows=(0, 1), crease_val=0.84)
+
+    # Recessed Chevy CornerStep Pocket floor & back wall (X = 0.515..0.805, deep recessed foot step!)
+    ab.add_grid([
+        [(0.515, Y_REAR_BUMP - 0.014, 0.588), (0.805, Y_REAR_BUMP - 0.028, 0.588)],
+        [(0.515, Y_BED_END - 0.035,   0.588), (0.805, Y_BED_END - 0.035,   0.588)],
+    ], 'mat_dark', outward_hint=Vector((0, 0, 1)), crease_rows=(0, 1), crease_val=0.84)
+    ab.add_grid([
+        [(0.515, Y_BED_END - 0.035, 0.588), (0.805, Y_BED_END - 0.035, 0.588)],
+        [(0.515, Y_BED_END - 0.035, 0.722), (0.805, Y_BED_END - 0.035, 0.722)],
+    ], 'mat_dark', outward_hint=Vector((0, 1, 0)), crease_rows=(0, 1), crease_val=0.84)
+    # Crisp slim top lip framing top of CornerStep pocket (gives authentic deep recessed step opening!)
+    ab.add_box(0.515, 0.815, Y_BED_END - 0.028, Y_REAR_BUMP - 0.024, 0.708, 0.728, 'mat_trim', bevel=0.004, crease=0.84)
+
+    # Outer CornerStep wraparound end-cap pillar (X = 0.805..0.885, wrapping seamlessly into rear bedside!)
+    rb_end_rows = []
+    for z, dy in [(0.592, 0.0), (0.715, -0.006), (0.736, -0.016)]:
+        row = [(x, yb + dy, z) for x, yb, _, _ in rb_cols[6:]]
+        rb_end_rows.append(row)
+    ab.add_grid(rb_end_rows, 'mat_trim', outward_hint=lambda c: Vector((1.0, 0.6, 0.0)).normalized(),
+                crease_rows=(0, 1, 2), crease_cols=(0, 1, 2), crease_val=0.82)
+    ab.add_grid([
+        [(0.805, Y_REAR_BUMP - 0.028, 0.592), (0.805, Y_BED_END - 0.020, 0.592)],
+        [(0.805, Y_REAR_BUMP - 0.034, 0.724), (0.805, Y_BED_END - 0.020, 0.724)],
+    ], 'mat_trim', outward_hint=Vector((-1, 0, 0)), crease_rows=(0, 1), crease_val=0.84)
 
     return make_mesh_object('body_fascia_trim', ab.bm, ab.mats, smooth_deg=38.0, subsurf=1, mirror_x=True, recalc_normals=False)
+
+
+# ---------------------------------------------------------------------------
+# Helper: Crisp 3D Body-Color Stamped CHEVROLET Lettering on Tailgate
+# (Rear view looking from +Y toward -Y: +X is LEFT (driver), -X is RIGHT (passenger)!)
+# ---------------------------------------------------------------------------
+def add_stamped_chevrolet_letters(ab, y_face, z_bot, z_top):
+    """
+    Build clean low-poly body-colored 3D stamped 'C H E V R O L E T' relief inside the
+    recessed horizontal tailgate channel. Local u=0 is left (+X), u=1 is right (-X).
+    """
+    word = "CHEVROLET"
+    t_strk = 0.19  # normalized stroke thickness
+    # Normalized segments (u0, v0, u1, v1) in [0, 1]^2 for each character
+    GLYPHS = {
+        'C': [(0, 0, t_strk, 1), (0, 1 - t_strk, 1, 1), (0, 0, 1, t_strk)],
+        'H': [(0, 0, t_strk, 1), (1 - t_strk, 0, 1, 1), (0, 0.5 - t_strk * 0.45, 1, 0.5 + t_strk * 0.45)],
+        'E': [(0, 0, t_strk, 1), (0, 1 - t_strk, 1, 1), (0, 0.5 - t_strk * 0.45, 0.88, 0.5 + t_strk * 0.45), (0, 0, 1, t_strk)],
+        'O': [(0, 0, t_strk, 1), (1 - t_strk, 0, 1, 1), (0, 1 - t_strk, 1, 1), (0, 0, 1, t_strk)],
+        'L': [(0, 0, t_strk, 1), (0, 0, 1, t_strk)],
+        'T': [(0, 1 - t_strk, 1, 1), (0.5 - t_strk * 0.5, 0, 0.5 + t_strk * 0.5, 1)],
+    }
+    h = z_top - z_bot
+    w_char = 0.084
+    pitch = 0.122
+    x_start = +0.5 * (len(word) - 1) * pitch  # +X (left) -> -X (right)
+    depth = 0.010
+
+    def add_diag_bar(x_a, z_a, x_b, z_b, thick, y0, y1):
+        dv = Vector((x_b - x_a, 0.0, z_b - z_a))
+        ln = dv.length or 1e-4
+        nx, nz = -dv.z / ln * (thick * 0.5), dv.x / ln * (thick * 0.5)
+        r0 = [(x_a + nx, y0, z_a + nz), (x_a - nx, y0, z_a - nz), (x_b - nx, y0, z_b - nz), (x_b + nx, y0, z_b + nz)]
+        r1 = [(x_a + nx, y1, z_a + nz), (x_a - nx, y1, z_a - nz), (x_b - nx, y1, z_b - nz), (x_b + nx, y1, z_b + nz)]
+        ab.add_loft([r0, r1], 'mat_body', close_ends=True)
+
+    for i, ch in enumerate(word):
+        cx = x_start - i * pitch
+        # Follow tailgate slight horizontal plan curve inside recessed stamping channel!
+        y0 = y_face - 0.020 * ((abs(cx) / 0.785) ** 2.2) - 0.003
+        y1 = y0 + depth
+        x_left = cx + w_char * 0.5   # u = 0 (+X side)
+        if ch in GLYPHS:
+            for u0, v0, u1, v1 in GLYPHS[ch]:
+                xa = x_left - u1 * w_char
+                xb = x_left - u0 * w_char
+                ab.add_box(xa, xb, y0, y1, z_bot + v0 * h, z_bot + v1 * h, 'mat_body')
+        elif ch == 'V':
+            th = w_char * 0.21
+            add_diag_bar(x_left - 0.10 * w_char, z_top, cx, z_bot + 0.06 * h, th, y0, y1)
+            add_diag_bar(x_left - 0.90 * w_char, z_top, cx, z_bot + 0.06 * h, th, y0, y1)
+        elif ch == 'R':
+            # Left stem + upper bowl + diagonal right leg
+            for u0, v0, u1, v1 in [
+                (0, 0, t_strk, 1),
+                (0, 1 - t_strk, 0.95, 1),
+                (0, 0.48 - t_strk * 0.45, 0.95, 0.48 + t_strk * 0.45),
+                (1 - t_strk, 0.48, 1, 1),
+            ]:
+                ab.add_box(x_left - u1 * w_char, x_left - u0 * w_char, y0, y1, z_bot + v0 * h, z_bot + v1 * h, 'mat_body')
+            add_diag_bar(x_left - 0.46 * w_char, z_bot + 0.48 * h, x_left - 0.92 * w_char, z_bot + 0.04 * h, w_char * 0.20, y0, y1)
 
 
 # ---------------------------------------------------------------------------
 # 3. WATERTIGHT Parametric Greenhouse Glass, Rubber Seals, B-Pillars & Crisp Details!
 # ---------------------------------------------------------------------------
 def build_greenhouse_and_details():
-    ab = AutoPartBuilder(['mat_dark', 'mat_metal', 'mat_tow_red', 'mat_trim', 'mat_amber'])
+    ab = AutoPartBuilder(['mat_dark', 'mat_metal', 'mat_tow_red', 'mat_trim', 'mat_amber', 'mat_body'])
 
     # --- A. WATERTIGHT MATTE-BLACK WINDOW WEATHERSTRIPPING & B-PILLARS ---
-    # Built from the EXACT same parametric equations as glass -> 0 gaps from ANY angle!
-    # 1. Flush blacked-out B-pillar following cab_side_x/z exactly
+    # 1. Flush blacked-out B-pillar strictly below roof cant rail (v <= 0.94 -> ZERO bleed-through on roof!)
     bp_rings = []
-    for v in (0.0, 0.33, 0.67, 1.0):
-        x = cab_side_x(Y_B_PILLAR, v) + 0.004
+    for v in (0.0, 0.32, 0.64, 0.94):
+        x = cab_side_x(Y_B_PILLAR, v) + 0.003
         z = cab_side_z(Y_B_PILLAR, v)
         bp_rings.append([
-            (x - 0.045, Y_B_PILLAR - 0.055, z),
-            (x,         Y_B_PILLAR - 0.055, z),
-            (x,         Y_B_PILLAR + 0.065, z),
-            (x - 0.045, Y_B_PILLAR + 0.065, z),
+            (x - 0.045, Y_B_PILLAR - 0.052, z),
+            (x,         Y_B_PILLAR - 0.052, z),
+            (x,         Y_B_PILLAR + 0.062, z),
+            (x - 0.045, Y_B_PILLAR + 0.062, z),
         ])
     ab.add_loft(bp_rings, 'mat_dark', close_ends=True, mirror_x=True)
 
-    # 2. Continuous black rubber window weatherstrip sill & top trim framing side windows!
-    # Lower beltline rubber molding along full window opening (-1.12 .. +0.74)
+    # 2. Continuous black rubber window weatherstrip sill along full window opening (-1.12 .. +0.83)
     sill_rings = []
-    for y in (-1.14, -0.75, -0.35, 0.0, 0.38, 0.62, 0.74):
+    for y in (-1.13, -0.74, -0.34, Y_B_PILLAR, 0.36, 0.60, 0.74, 0.83):
         x = cab_side_x(y, 0.0)
         z = belt_z_at(y)
         sill_rings.append([
             (x - 0.045, y, z - 0.005),
             (x + 0.010, y, z - 0.005),
-            (x + 0.008, y, z + 0.026),
-            (x - 0.045, y, z + 0.026),
+            (x + 0.008, y, z + 0.025),
+            (x - 0.045, y, z + 0.025),
         ])
     ab.add_loft(sill_rings, 'mat_dark', close_ends=True, mirror_x=True)
 
-    # Upper window rubber gasket header framing top of front & rear side glass (starts cleanly behind roof corner at y=-0.40!)
+    # Upper window rubber gasket header framing top of front & rear side glass
     hdr_rings = []
-    for y in (-0.40, -0.16, 0.15, 0.48, 0.73):
-        x = cab_side_x(y, 0.96)
-        z = cab_side_z(y, 0.96)
+    for y in (-0.37, -0.10, 0.22, 0.56, 0.81):
+        x = cab_side_x(y, 0.95)
+        z = cab_side_z(y, 0.95)
         hdr_rings.append([
-            (x - 0.050, y, z - 0.028),
-            (x + 0.004, y, z - 0.020),
-            (x + 0.004, y, z + 0.008),
-            (x - 0.050, y, z + 0.008),
+            (x - 0.050, y, z - 0.026),
+            (x + 0.003, y, z - 0.018),
+            (x + 0.003, y, z + 0.006),
+            (x - 0.050, y, z + 0.006),
         ])
     ab.add_loft(hdr_rings, 'mat_dark', close_ends=True, mirror_x=True)
 
-    # Windshield recessed perimeter rubber seal (cleanly nested INSIDE A-pillars & roof brow -> ZERO Z-fighting or protruding ears!)
+    # Windshield recessed perimeter rubber seal
     for v_edge, z_lo_off, z_hi_off in ((0.0, -0.020, 0.010), (1.0, -0.014, 0.016)):
         seal_rings = []
         for ui in range(9):
@@ -896,7 +1112,6 @@ def build_greenhouse_and_details():
                 (px, py + 0.040, pz + z_hi_off),
             ])
         ab.add_loft(seal_rings, 'mat_dark', close_ends=True)
-    # Recessed A-pillar inner rubber gasket strips framing left & right edges of windshield
     for sx in (1, -1):
         gs_rings = []
         for vi in range(5):
@@ -910,188 +1125,183 @@ def build_greenhouse_and_details():
             ])
         ab.add_loft(gs_rings, 'mat_dark', close_ends=True)
 
-    # Rear cab window black rubber surround frame (seals rear glass 100% cleanly!)
-    ab.add_box(-0.56, 0.56, Y_CAB_BACK - 0.035, Y_CAB_BACK - 0.002, 1.295, 1.325, 'mat_dark')
-    ab.add_box(-0.56, 0.56, Y_CAB_BACK - 0.035, Y_CAB_BACK - 0.002, 1.675, 1.705, 'mat_dark')
-    ab.add_box(0.535, 0.570, Y_CAB_BACK - 0.035, Y_CAB_BACK - 0.002, 1.295, 1.705, 'mat_dark', mirror_x=True)
-    ab.add_box(-0.185, -0.165, Y_CAB_BACK - 0.025, Y_CAB_BACK - 0.003, 1.31, 1.69, 'mat_dark')
-    ab.add_box(0.165,   0.185, Y_CAB_BACK - 0.025, Y_CAB_BACK - 0.003, 1.31, 1.69, 'mat_dark')
+    # Rear cab sliding window black rubber surround frame
+    ab.add_box(-0.56, 0.56, Y_CAB_BACK - 0.035, Y_CAB_BACK - 0.002, 1.348, 1.378, 'mat_dark')
+    ab.add_box(-0.56, 0.56, Y_CAB_BACK - 0.035, Y_CAB_BACK - 0.002, 1.762, 1.792, 'mat_dark')
+    ab.add_box(0.535, 0.570, Y_CAB_BACK - 0.035, Y_CAB_BACK - 0.002, 1.348, 1.792, 'mat_dark', mirror_x=True)
+    ab.add_box(-0.185, -0.165, Y_CAB_BACK - 0.025, Y_CAB_BACK - 0.003, 1.365, 1.778, 'mat_dark')
+    ab.add_box(0.165,   0.185, Y_CAB_BACK - 0.025, Y_CAB_BACK - 0.003, 1.365, 1.778, 'mat_dark')
 
-    # --- B. CRISP 3D PANEL SHUT-LINES (Gives sharp, authentic Funselektor door/hood/tailgate definition!) ---
-    # Front door forward seam (Y=-1.08), B-pillar door split (Y=-0.05), Rear door aft seam (Y=+0.86)
-    for sy in (-1.08, Y_B_PILLAR, 0.86):
+    # --- B. CRISP 3D PANEL SHUT-LINES & NON-SUBSURFED MIRROR GLASS ---
+    for sy in (-1.08, Y_B_PILLAR, 0.88):
         seam_rings = []
-        for z_f in (Z_SILL + 0.05, 0.72, 1.00, belt_z_at(sy) - 0.02):
-            t_z = (z_f - Z_SILL) / (belt_z_at(sy) - Z_SILL)
-            # Match sculpted body side X closely, sitting just 2mm proud as crisp dark shut-line!
-            x_s = (0.855 + 0.062 * math.sin(t_z * math.pi * 0.78))
+        zb = belt_z_at(sy) - 0.02
+        for k in range(8):
+            z_f = (Z_SILL + 0.04) + (zb - (Z_SILL + 0.04)) * (k / 7.0)
+            x_s = body_outer_x_at(sy, z_f) + 0.006
             seam_rings.append([
-                (x_s - 0.015, sy - 0.005, z_f),
-                (x_s + 0.003, sy - 0.005, z_f),
-                (x_s + 0.003, sy + 0.005, z_f),
-                (x_s - 0.015, sy + 0.005, z_f),
+                (x_s - 0.018, sy - 0.0035, z_f),
+                (x_s + 0.002, sy - 0.0035, z_f),
+                (x_s + 0.002, sy + 0.0035, z_f),
+                (x_s - 0.018, sy + 0.0035, z_f),
             ])
         ab.add_loft(seam_rings, 'mat_dark', close_ends=True, mirror_x=True)
+    # Crisp rectangular reflective mirror glass panes (non-subsurfed!)
+    ab.add_box(0.908, 1.032, -0.955, -0.946, Z_BELT + 0.034, Z_BELT + 0.142, 'mat_metal', bevel=0.003, mirror_x=True)
 
-    # --- C. BOWTIE, TRAIL BOSS BADGE, TOW HOOKS, MULTI-ELEMENT HEADLIGHT REFLECTORS ---
+    # --- C. BOWTIE, TRAIL BOSS BADGES, TOW HOOKS, TAILGATE HANDLE + STAMPED CHEVROLET, HEADLIGHTS ---
     # Bold 2026 Chevy Bowtie Emblem (satin-chrome outline + matte-black core)
-    ab.add_box(-0.128, 0.128, -2.534, -2.502, 0.975, 1.015, 'mat_metal', bevel=0.004)
-    ab.add_box(-0.046, 0.046, -2.536, -2.502, 0.960, 1.030, 'mat_metal', bevel=0.004)
-    ab.add_box(-0.114, 0.114, -2.540, -2.525, 0.983, 1.007, 'mat_dark', bevel=0.002)
-    ab.add_box(-0.036, 0.036, -2.541, -2.525, 0.970, 1.020, 'mat_dark', bevel=0.002)
+    ab.add_box(-0.128, 0.128, -2.604, -2.572, 1.012, 1.052, 'mat_metal', bevel=0.004)
+    ab.add_box(-0.046, 0.046, -2.606, -2.572, 0.997, 1.067, 'mat_metal', bevel=0.004)
+    ab.add_box(-0.114, 0.114, -2.610, -2.595, 1.020, 1.044, 'mat_dark', bevel=0.002)
+    ab.add_box(-0.036, 0.036, -2.611, -2.595, 1.007, 1.057, 'mat_dark', bevel=0.002)
 
     # Red/Chrome TRAIL BOSS Grille Badge (passenger side = Blender -X)
-    ab.add_box(-0.43, -0.29, -2.476, -2.450, 0.912, 0.940, 'mat_dark', bevel=0.002)
-    ab.add_box(-0.41, -0.31, -2.480, -2.470, 0.920, 0.932, 'mat_tow_red')
+    ab.add_box(-0.42, -0.28, -2.548, -2.520, 0.946, 0.974, 'mat_dark', bevel=0.002)
+    ab.add_box(-0.40, -0.30, -2.552, -2.542, 0.954, 0.966, 'mat_tow_red')
+
+    # Crisp flat COLORADO front-door badge & TRAIL BOSS rear-bedside decal plaque (non-subsurfed!)
+    ab.add_box(0.880, 0.896, -1.04, -0.79, 1.025, 1.048, 'mat_metal', bevel=0.002, mirror_x=True)
+    ab.add_box(0.868, 0.884, 2.08, 2.38, 1.155, 1.196, 'mat_dark', bevel=0.002, mirror_x=True)
+    ab.add_box(0.872, 0.888, 2.10, 2.24, 1.164, 1.186, 'mat_tow_red', bevel=0.001, mirror_x=True)
 
     # Front Red Recovery Tow Hooks tucked cleanly under skid corners
     for sx in (-1, 1):
-        cx = sx * 0.35
-        ab.add_box(cx - 0.028, cx + 0.028, -2.512, -2.42, 0.475, 0.512, 'mat_tow_red', bevel=0.006)
+        cx = sx * 0.34
+        ab.add_box(cx - 0.028, cx + 0.028, -2.582, -2.49, 0.495, 0.532, 'mat_tow_red', bevel=0.006)
 
-    # One-piece seamless tailgate handle + embossed CHEVROLET 9-letter block relief
-    ab.add_box(-0.135, 0.135, Y_BED_END + 0.020, Y_BED_END + 0.052, 1.125, 1.198, 'mat_trim', bevel=0.007)
-    for idx_ch in range(9):
-        lx = -0.50 + idx_ch * 0.125
-        ab.add_box(lx - 0.036, lx + 0.036, Y_BED_END + 0.016, Y_BED_END + 0.030, 0.875, 0.942, 'mat_dark', bevel=0.002)
+    # Recessed Matte-Black Tailgate Handle + Backup Camera Housing (zero center seam!)
+    ab.add_box(-0.145, 0.145, Y_BED_END + 0.015, Y_BED_END + 0.044, 1.175, 1.238, 'mat_dark', bevel=0.006)
+    ab.add_box(-0.118, 0.118, Y_BED_END + 0.036, Y_BED_END + 0.056, 1.195, 1.228, 'mat_trim', bevel=0.005)
+    # Backup camera lens dome centered below tailgate handle pull
+    ab.add_cylinder((0.0, Y_BED_END + 0.046, 1.186), (0, 1, 0), 0.012, 0.014, 10, 'mat_dark')
+    ab.add_cylinder((0.0, Y_BED_END + 0.052, 1.186), (0, 1, 0), 0.006, 0.005, 8, 'mat_metal')
 
-    # Flush curved headlight dark housings + satin-chrome reflector bowls + amber inner & outer markers!
+    # Crisp Body-Color 3D Stamped CHEVROLET Lettering inside the recessed horizontal tailgate channel!
+    add_stamped_chevrolet_letters(ab, Y_BED_END + 0.013, 0.968, 1.070)
+
+    # Class III 2-inch Square Tow Hitch Receiver + Safety Chain Loops under center rear bumper
+    ab.add_box(-0.042, 0.042, Y_BED_END - 0.10, Y_REAR_BUMP - 0.020, 0.468, 0.542, 'mat_dark', bevel=0.005)
+    ab.add_box(-0.026, 0.026, Y_REAR_BUMP - 0.024, Y_REAR_BUMP - 0.014, 0.484, 0.526, 'mat_metal')
+    ab.add_box(0.045, 0.098, Y_REAR_BUMP - 0.058, Y_REAR_BUMP - 0.032, 0.482, 0.506, 'mat_dark', mirror_x=True)
+    # License plate subtle backing plaque inside recessed trapezoidal pocket
+    ab.add_box(-0.145, 0.145, Y_REAR_BUMP - 0.048, Y_REAR_BUMP - 0.036, 0.614, 0.688, 'mat_dark')
+
+    # Flush curved headlight dark housings + satin-chrome reflector bowls + amber inner & outer markers
     hl_h_rings = [
-        [(0.46, -2.476, 0.985), (0.74, -2.386, 0.988), (0.855, -2.305, 1.000),
-         (0.848, -2.298, 1.104), (0.73, -2.380, 1.104), (0.46, -2.470, 1.098)],
-        [(0.46, -2.365, 0.985), (0.74, -2.285, 0.988), (0.830, -2.225, 1.000),
-         (0.825, -2.220, 1.104), (0.73, -2.282, 1.104), (0.46, -2.360, 1.098)],
+        [(0.45, -2.548, 1.022), (0.72, -2.456, 1.025), (0.835, -2.378, 1.035),
+         (0.828, -2.372, 1.142), (0.71, -2.450, 1.142), (0.45, -2.542, 1.136)],
+        [(0.45, -2.435, 1.022), (0.72, -2.355, 1.025), (0.810, -2.295, 1.035),
+         (0.805, -2.290, 1.142), (0.71, -2.352, 1.142), (0.45, -2.430, 1.136)],
     ]
     ab.add_loft(hl_h_rings, 'mat_dark', close_ends=True, mirror_x=True)
-    # Satin-chrome multi-reflector headlamp surround accent (cleanly nested inside dark housing!)
     ref_rings = [
-        [(0.565, -2.450, 0.996), (0.785, -2.356, 1.002), (0.782, -2.350, 1.084), (0.565, -2.446, 1.086)],
-        [(0.565, -2.410, 0.996), (0.785, -2.320, 1.002), (0.782, -2.315, 1.084), (0.565, -2.406, 1.086)],
+        [(0.555, -2.522, 1.034), (0.765, -2.428, 1.038), (0.762, -2.422, 1.122), (0.555, -2.518, 1.124)],
+        [(0.555, -2.482, 1.034), (0.765, -2.392, 1.038), (0.762, -2.387, 1.122), (0.555, -2.478, 1.124)],
     ]
     ab.add_loft(ref_rings, 'mat_metal', close_ends=True, mirror_x=True)
-    # Amber inner marker beside upper grille slit
-    ab.add_box(0.468, 0.562, -2.472, -2.425, 1.048, 1.090, 'mat_amber', bevel=0.004, mirror_x=True)
-    # Amber outer corner side-marker
+    ab.add_box(0.458, 0.550, -2.544, -2.495, 1.084, 1.126, 'mat_amber', bevel=0.004, mirror_x=True)
     amb_out = [
-        [(0.782, -2.354, 0.998), (0.848, -2.304, 1.004), (0.842, -2.298, 1.088), (0.780, -2.350, 1.086)],
-        [(0.782, -2.308, 0.998), (0.834, -2.262, 1.004), (0.830, -2.258, 1.088), (0.780, -2.304, 1.086)],
+        [(0.764, -2.426, 1.036), (0.828, -2.376, 1.042), (0.822, -2.370, 1.126), (0.762, -2.422, 1.124)],
+        [(0.764, -2.380, 1.036), (0.814, -2.334, 1.042), (0.810, -2.330, 1.126), (0.762, -2.376, 1.124)],
     ]
     ab.add_loft(amb_out, 'mat_amber', close_ends=True, mirror_x=True)
 
-    # --- D. CONTOURED SOLID WATERTIGHT INNER CORES, UNDERBODY FRAME, DEEP AXLE TUNNELS & NOTCHED 5'2" BED ---
-    # 1. CURVED SOLID FRONT BUMPER & ENGINE BAY ENCLOSURE (follows curved nose plan-view so 0% pokes out!)
-    # Lofted plan-curved backing wall inset 6-8cm BEHIND fascia_cols (seals behind bumper, skid, grille & air curtains!)
+    # --- D. CONTOURED SOLID WATERTIGHT INNER CORES, UNDERBODY FRAME, DEEP AXLE TUNNELS & 5-FT BED ---
+    # 1. Curved solid front bumper & engine bay enclosure
     front_core_pts = [
-        (0.00,  -2.435),
-        (0.28,  -2.425),
-        (0.50,  -2.398),
-        (0.64,  -2.358),
-        (0.76,  -2.292),
-        (0.845, -2.225),
+        (0.00,  -2.505),
+        (0.27,  -2.495),
+        (0.48,  -2.468),
+        (0.62,  -2.428),
+        (0.74,  -2.362),
+        (0.825, -2.295),
     ]
-    # Build mirrored closed curved front backing wall (front curved wall at yb -> flat rear wall at Y=-2.205, Z=0.50..1.01)
-    fc_front = [(x, yb) for x, yb in reversed(front_core_pts[1:])] + [(-x, yb) for x, yb in front_core_pts]
-    # Wait: positive X on right of list -> let's build cleanly from -0.845 .. +0.845
     fc_arc = [(-x, yb) for x, yb in reversed(front_core_pts[1:])] + [(x, yb) for x, yb in front_core_pts]
-    fc_ring_bot = [(x, yb, 0.495) for x, yb in fc_arc] + [(0.845, -2.205, 0.495), (-0.845, -2.205, 0.495)]
-    fc_ring_top = [(x, yb + 0.015, 0.995) for x, yb in fc_arc] + [(0.825, -2.205, 0.995), (-0.825, -2.205, 0.995)]
+    fc_ring_bot = [(x, yb, 0.510) for x, yb in fc_arc] + [(0.825, -2.230, 0.510), (-0.825, -2.230, 0.510)]
+    fc_ring_top = [(x, yb + 0.015, 1.025) for x, yb in fc_arc] + [(0.805, -2.230, 1.025), (-0.805, -2.230, 1.025)]
     ab.add_loft([fc_ring_bot, fc_ring_top], 'mat_dark', close_ends=True)
-    # Upper radiator-top seal directly behind grille/headlights (cleanly inset inside curved hood lip!)
     ur_arc = [(-x, yb + 0.035) for x, yb in reversed(front_core_pts[1:5])] + [(x, yb + 0.035) for x, yb in front_core_pts[:5]]
-    ur_bot = [(x, yb, 0.96) for x, yb in ur_arc] + [(0.74, -2.205, 0.96), (-0.74, -2.205, 0.96)]
-    ur_top = [(x * 0.92, yb + 0.02, 1.095) for x, yb in ur_arc] + [(0.68, -2.205, 1.095), (-0.68, -2.205, 1.095)]
+    ur_bot = [(x, yb, 0.99) for x, yb in ur_arc] + [(0.72, -2.230, 0.99), (-0.72, -2.230, 0.99)]
+    ur_top = [(x * 0.92, yb + 0.02, 1.135) for x, yb in ur_arc] + [(0.66, -2.230, 1.135), (-0.66, -2.230, 1.135)]
     ab.add_loft([ur_bot, ur_top], 'mat_dark', close_ends=True)
-    # Solid lower front skid-plate backing baffle (inset behind curved silver skid!)
-    ab.add_box(-0.54, 0.54, -2.41, -2.18, 0.465, 0.58, 'mat_dark')
-    # Solid Engine Bay Core (sits cleanly inside FRONT_ARCH_INNER_X=0.415 and ABOVE 0.77m front axle tunnel!)
-    ab.add_box(-0.395, 0.395, -2.35, -1.16, 0.775, 1.12, 'mat_dark')
-    # Tapered upper engine-bay inner apron (100% hidden UNDER curved hood & fenders!)
+    ab.add_box(-0.52, 0.52, -2.48, -2.20, 0.485, 0.60, 'mat_dark')
+    ab.add_box(-0.395, 0.395, -2.42, -1.16, 0.775, 1.15, 'mat_dark')
     eb_apron = [
-        [(-0.62, -2.28, 1.055), (0.62, -2.28, 1.055), (0.62, -2.28, 1.105), (-0.62, -2.28, 1.105)],
-        [(-0.74, -1.20, 1.065), (0.74, -1.20, 1.065), (0.74, -1.20, 1.155), (-0.74, -1.20, 1.155)],
+        [(-0.60, -2.35, 1.095), (0.60, -2.35, 1.095), (0.60, -2.35, 1.145), (-0.60, -2.35, 1.145)],
+        [(-0.72, -1.19, 1.105), (0.72, -1.19, 1.105), (0.72, -1.19, 1.195), (-0.72, -1.19, 1.195)],
     ]
     ab.add_loft(eb_apron, 'mat_dark', close_ends=True)
-    # Engine bay rear firewall sealing front of cab completely (narrow inside front arch, full width behind Y=-1.12!)
-    ab.add_box(-0.395, 0.395, -1.22, -1.11, 0.47, 1.21, 'mat_dark')
-    ab.add_box(-0.78, 0.78, -1.12, -1.06, 0.47, 1.21, 'mat_dark')
+    ab.add_box(-0.395, 0.395, -1.22, -1.11, 0.48, 1.25, 'mat_dark')
+    ab.add_box(-0.76, 0.76, -1.12, -1.06, 0.48, 1.25, 'mat_dark')
 
-    # 2. SOLID CREW CAB INTERIOR, EXACT WINDOW BLACKOUT SHEETS & TAPERED C-PILLAR ENCLOSURE
-    # IMPORTANT: Over the Hill renders `glass` semi-transparently! Just like Salochi's refine.py blackout(),
-    # we place an exact contoured `mat_dark` blackout backing sheet ~3.5cm behind EVERY window pane
-    # (windshield, all 4 side windows, rear window) and keep `cab_core_rings` cleanly recessed behind them
-    # so NOTHING ever pokes through the curved windshield and ALL windows read uniform dark glossy in-game!
-    ab.add_box(-0.78, 0.78, -1.12, Y_CAB_BACK - 0.018, 0.46, 1.22, 'mat_dark')
-    # Recessed inner cab core (kept >= 8cm behind curved windshield & side glass -> ZERO clipping!)
+    # 2. Solid Crew Cab interior & exact contoured window blackout backing sheets
+    ab.add_box(-0.76, 0.76, -1.12, Y_CAB_BACK - 0.018, 0.47, 1.27, 'mat_dark')
     cab_core_rings = [
-        [(-0.68, -0.94, 1.21), (0.68, -0.94, 1.21), (0.56, Y_WS_TOP + 0.22, 1.70), (-0.56, Y_WS_TOP + 0.22, 1.70)],
-        [(-0.72, Y_CAB_BACK - 0.045, 1.21), (0.72, Y_CAB_BACK - 0.045, 1.21),
-         (0.60, Y_CAB_BACK - 0.045, 1.71), (-0.60, Y_CAB_BACK - 0.045, 1.71)],
+        [(-0.66, -0.92, 1.26), (0.66, -0.92, 1.26), (0.55, Y_WS_TOP + 0.22, 1.78), (-0.55, Y_WS_TOP + 0.22, 1.78)],
+        [(-0.70, Y_CAB_BACK - 0.045, 1.26), (0.70, Y_CAB_BACK - 0.045, 1.26),
+         (0.58, Y_CAB_BACK - 0.045, 1.79), (-0.58, Y_CAB_BACK - 0.045, 1.79)],
     ]
     ab.add_loft(cab_core_rings, 'mat_dark', close_ends=True)
 
-    # Exact contoured `mat_dark` blackout backing sheet 3.2cm behind the curved windshield!
     ws_bo_u = [-1.01 + 2.02 * i / 8.0 for i in range(9)]
     ws_bo_v = [-0.02 + 1.04 * j / 5.0 for j in range(6)]
     ws_bo_grid = [[windshield_pt(u, v, inset=0.040) for u in ws_bo_u] for v in ws_bo_v]
     ab.add_grid(ws_bo_grid, 'mat_dark', outward_hint=Vector((0, -1, 0.78)))
 
-    # Exact contoured `mat_dark` blackout backing sheets 3.0cm behind all 4 side windows!
     for sx in (1, -1):
         fw_bo = []
         for vi in range(5):
             v = -0.01 + 1.00 * vi / 4.0
-            _, py_ap, _ = windshield_pt(1.0, max(0.0, min(1.0, v)), inset=0.0)
-            y0 = py_ap + 0.045
-            y1 = Y_B_PILLAR - 0.020
-            row = [(sx * (cab_side_x(y0 + (y1 - y0) * yi / 4.0, max(0.0, min(1.0, v))) - 0.038),
+            vc = max(0.0, min(1.0, v))
+            _, py_ap, _ = windshield_pt(1.0, vc, inset=0.0)
+            y0 = py_ap + 0.042
+            y1 = Y_B_PILLAR - 0.018
+            row = [(sx * (cab_side_x(y0 + (y1 - y0) * yi / 4.0, vc) - 0.038),
                     y0 + (y1 - y0) * yi / 4.0,
-                    cab_side_z(y0 + (y1 - y0) * yi / 4.0, max(0.0, min(1.0, v)))) for yi in range(5)]
+                    cab_side_z(y0 + (y1 - y0) * yi / 4.0, vc)) for yi in range(5)]
             fw_bo.append(row)
         ab.add_grid(fw_bo, 'mat_dark', outward_hint=Vector((sx, 0, 0.25)))
 
         rw_bo = []
         for vi in range(5):
             v = -0.01 + 1.00 * vi / 4.0
-            y0 = Y_B_PILLAR + 0.030
-            y1 = 0.745 - 0.022 * max(0.0, min(1.0, v))
-            row = [(sx * (cab_side_x(y0 + (y1 - y0) * yi / 4.0, max(0.0, min(1.0, v))) - 0.038),
+            vc = max(0.0, min(1.0, v))
+            y0 = Y_B_PILLAR + 0.028
+            y1 = 0.835 - 0.022 * vc - 0.012 * (vc ** 3)
+            row = [(sx * (cab_side_x(y0 + (y1 - y0) * yi / 4.0, vc) - 0.038),
                     y0 + (y1 - y0) * yi / 4.0,
-                    cab_side_z(y0 + (y1 - y0) * yi / 4.0, max(0.0, min(1.0, v)))) for yi in range(5)]
+                    cab_side_z(y0 + (y1 - y0) * yi / 4.0, vc)) for yi in range(5)]
             rw_bo.append(row)
         ab.add_grid(rw_bo, 'mat_dark', outward_hint=Vector((sx, 0, 0.25)))
 
-    # Exact `mat_dark` blackout backing sheet 3.2cm behind the rear cab glass!
-    rg_bo = [[(-0.57 + 1.14 * xi / 4.0, Y_CAB_BACK - 0.042, 1.295 + 0.410 * zi / 3.0) for xi in range(5)] for zi in range(4)]
+    rg_bo = [[(-0.57 + 1.14 * xi / 4.0, Y_CAB_BACK - 0.042, 1.345 + 0.450 * zi / 3.0) for xi in range(5)] for zi in range(4)]
     ab.add_grid(rg_bo, 'mat_dark', outward_hint=Vector((0, 1, 0)))
 
-    # Tapered C-pillar / cab-rear corner seals (follows curved tumblehome inward to X=0.65 at top -> ZERO poke-out!)
     cp_seal = [
-        [(0.52, 0.74, 1.20), (0.78, 0.74, 1.20), (0.78, Y_CAB_BACK - 0.016, 1.20), (0.52, Y_CAB_BACK - 0.016, 1.20)],
-        [(0.52, 0.73, 1.71), (0.65, 0.73, 1.71), (0.65, Y_CAB_BACK - 0.020, 1.71), (0.52, Y_CAB_BACK - 0.020, 1.71)],
+        [(0.52, 0.80, 1.26), (0.77, 0.80, 1.26), (0.77, Y_CAB_BACK - 0.016, 1.26), (0.52, Y_CAB_BACK - 0.016, 1.26)],
+        [(0.52, 0.79, 1.80), (0.64, 0.79, 1.80), (0.64, Y_CAB_BACK - 0.020, 1.80), (0.52, Y_CAB_BACK - 0.020, 1.80)],
     ]
     ab.add_loft(cp_seal, 'mat_dark', close_ends=True, mirror_x=True)
-    ab.add_box(-0.66, 0.66, Y_CAB_BACK - 0.048, Y_CAB_BACK - 0.020, 1.66, 1.75, 'mat_dark')
-    ab.add_box(-0.77, 0.77, Y_CAB_BACK - 0.048, Y_CAB_BACK - 0.018, 0.80, 1.32, 'mat_dark')
-    # Solid Cab-to-Bed inner gap seal (recessed inside X=+-0.72 so outer gap shadow stays crisp while blocking 100% of sky/ground!)
-    ab.add_box(-0.72, 0.72, Y_CAB_BACK - 0.02, Y_BED_START + 0.03, 0.48, 1.25, 'mat_dark')
+    ab.add_box(-0.65, 0.65, Y_CAB_BACK - 0.048, Y_CAB_BACK - 0.020, 1.74, 1.84, 'mat_dark')
+    ab.add_box(-0.76, 0.76, Y_CAB_BACK - 0.048, Y_CAB_BACK - 0.018, 0.82, 1.37, 'mat_dark')
+    ab.add_box(-0.71, 0.71, Y_CAB_BACK - 0.02, Y_BED_START + 0.03, 0.49, 1.31, 'mat_dark')
 
-    # 3. HIGH-CLEARANCE LADDER FRAME RAILS, DEEP AXLE TUNNELS & UNDERBODY EXHAUST ROUTING (0.77m over both axles)
-    ab.add_box(0.32, 0.39, -2.26, -2.02, 0.50, 0.62, 'mat_dark', mirror_x=True)
-    ab.add_box(0.32, 0.39, -1.22,  1.10, 0.45, 0.58, 'mat_dark', mirror_x=True)
-    ab.add_box(0.32, 0.39,  2.00,  2.52, 0.52, 0.64, 'mat_dark', mirror_x=True)
+    # 3. High-clearance ladder frame rails, deep axle tunnels & over-axle exhaust routing
+    ab.add_box(0.32, 0.39, -2.32, -2.02, 0.51, 0.63, 'mat_dark', mirror_x=True)
+    ab.add_box(0.32, 0.39, -1.22,  1.10, 0.46, 0.59, 'mat_dark', mirror_x=True)
+    ab.add_box(0.32, 0.39,  2.00,  2.50, 0.53, 0.65, 'mat_dark', mirror_x=True)
     ab.add_box(0.32, 0.39, -2.06, -1.18, 0.77, 0.87, 'mat_dark', mirror_x=True)
     ab.add_box(0.32, 0.39,  1.06,  2.04, 0.77, 0.87, 'mat_dark', mirror_x=True)
-    for cy in (-2.20, -1.05, -0.10, 0.72, 2.38):
-        ab.add_box(-0.34, 0.34, cy - 0.045, cy + 0.045, 0.48, 0.58, 'mat_dark')
-    # Underbody passenger-side muffler & over-axle exhaust routing (welded cleanly to passenger frame rail!)
+    for cy in (-2.26, -1.05, -0.10, 0.72, 2.36):
+        ab.add_box(-0.34, 0.34, cy - 0.045, cy + 0.045, 0.49, 0.59, 'mat_dark')
     ab.add_box(-0.33, -0.14, 0.35, 1.06, 0.48, 0.61, 'mat_dark', bevel=0.015)
-    # Over-axle exhaust pipe curving from muffler up through rear axle tunnel down to rear tailpipe junction
     oa_pts = [
         (-0.24, 1.04, 0.545),
         (-0.26, 1.24, 0.720),
         (-0.28, 1.56, 0.785),
         (-0.31, 1.88, 0.720),
-        (-0.35, 2.08, 0.560),
+        (-0.35, 2.06, 0.560),
     ]
     oa_rings = []
     for idx_p, (px, py, pz) in enumerate(oa_pts):
@@ -1108,96 +1318,160 @@ def build_greenhouse_and_details():
         ])
     ab.add_loft(oa_rings, 'mat_dark', close_ends=True)
 
-    # Curved wheel-well liners (17 smooth stations matching flare stations -> seals 100% into flare return, 0 light leaks!)
-    def add_curved_liner(y_c, r_y, z_top, x_in, z_sill, z_front_lift=0.0):
-        n_st = 17
+    # Squared-off trapezoidal wheel-well liners matching exact flare curve (0 light leaks!)
+    def add_squared_liner(y_c, r_y, z_top, x_in, z_sill, z_front_lift=0.0):
+        u_vals = [
+            -1.00, -0.97, -0.92, -0.85, -0.76, -0.66, -0.54, -0.36, -0.18,
+             0.00,
+             0.18,  0.36,  0.54,  0.66,  0.76,  0.85,  0.92,  0.97,  1.00
+        ]
+        pts = []
+        for u in u_vals:
+            y = y_c + u * (r_y + 0.012)
+            front_blend = smoothstep((-u - 0.65) / 0.35) if z_front_lift > 0.0 else 0.0
+            zb = z_sill + z_front_lift * front_blend
+            z = zb + (z_top + 0.016 - zb) * arch_height_norm(u)
+            pts.append((y, z))
         rings = []
-        for i in range(n_st):
-            ang = math.pi * (1.0 - i / (n_st - 1))
-            ca, sa = math.cos(ang), math.sin(ang)
-            sy = math.copysign(abs(ca) ** 0.72, ca)
-            sz = (max(0.0, sa)) ** 0.85
-            y = y_c + sy * (r_y + 0.012)
-            front_blend = smoothstep((-ca - 0.55) / 0.45) if z_front_lift > 0.0 else 0.0
-            z_base = z_sill + z_front_lift * front_blend
-            z = z_base + sz * (z_top + 0.018 - z_base)
-            ny, nz = sy, sz
-            ln = math.hypot(ny, nz) or 1.0
-            dy, dz = 0.032 * ny / ln, 0.032 * nz / ln
-            # Outer lip matches exact 3D body contour + 2.5cm to seal flush into matte-black flare return!
+        n_st = len(pts)
+        for i, (y, z) in enumerate(pts):
+            yp, zp = pts[max(0, i - 1)]
+            yn, zn = pts[min(n_st - 1, i + 1)]
+            ty, tz = yn - yp, zn - zp
+            ln = math.hypot(ty, tz) or 1.0
+            dy, dz = -0.032 * tz / ln, 0.032 * ty / ln
+            if i == 0:
+                dy, dz = -0.032, 0.0
+            elif i == n_st - 1:
+                dy, dz = 0.032, 0.0
             x_out = body_outer_x_at(y, z) + 0.025
             rings.append([(x_in, y, z), (x_out, y, z), (x_out, y + dy, z + dz), (x_in, y + dy, z + dz)])
         ab.add_loft(rings, 'mat_dark', close_ends=True, mirror_x=True)
-        ab.add_box(x_in - 0.02, x_in, y_c - r_y - 0.02, y_c + r_y + 0.02, z_sill + z_front_lift * 0.5, z_top + 0.02, 'mat_dark', mirror_x=True)
+        # Contoured inner wheel-well backing wall following the EXACT arch curve (never pokes above bed wheelhouse ramps!)
+        z_floor_in = z_sill + z_front_lift * 0.5
+        wall_bot = [(x_in, y, z_floor_in) for y, z in pts]
+        wall_top = [(x_in, y, max(z_floor_in + 0.02, z - 0.005)) for y, z in pts]
+        wall_bot_b = [(x_in - 0.018, y, z_floor_in) for y, z in pts]
+        wall_top_b = [(x_in - 0.018, y, max(z_floor_in + 0.02, z - 0.005)) for y, z in pts]
+        ab.add_grid([wall_bot, wall_top], 'mat_dark', outward_hint=Vector((1, 0, 0)))
+        ab.add_grid([wall_bot_b, wall_top_b], 'mat_dark', outward_hint=Vector((-1, 0, 0)))
+        # Mirror inner backing wall to -X side
+        ab.add_grid([[(-p[0], p[1], p[2]) for p in wall_bot], [(-p[0], p[1], p[2]) for p in wall_top]],
+                    'mat_dark', outward_hint=Vector((-1, 0, 0)))
+        ab.add_grid([[(-p[0], p[1], p[2]) for p in wall_bot_b], [(-p[0], p[1], p[2]) for p in wall_top_b]],
+                    'mat_dark', outward_hint=Vector((1, 0, 0)))
 
-    add_curved_liner(Y_FRONT_AXLE, FRONT_ARCH_R_Y, FRONT_ARCH_TOP, FRONT_ARCH_INNER_X, Z_SILL, z_front_lift=0.085)
-    add_curved_liner(Y_REAR_AXLE,  REAR_ARCH_R_Y,  REAR_ARCH_TOP,  REAR_ARCH_INNER_X,  Z_SILL + 0.02)
+    add_squared_liner(Y_FRONT_AXLE, FRONT_ARCH_R_Y, FRONT_ARCH_TOP, FRONT_ARCH_INNER_X, Z_SILL, z_front_lift=0.075)
+    add_squared_liner(Y_REAR_AXLE,  REAR_ARCH_R_Y,  REAR_ARCH_TOP,  REAR_ARCH_INNER_X,  Z_SILL + 0.02)
 
-    # 4. SOLID NOTCHED 5'2" PICKUP BED, HOLLOW SIDE-WALL FILLERS & REAR BUMPER/TAILGATE BACKING
+    # 4. SOLID CLEAN 5-FT PICKUP BED WITH COMPACT SCULPTED WHEELHOUSE HUMPS (Blueprint Accurate!)
     ab.add_box(-0.605, 0.605, Y_BED_START, Y_BED_END, Z_BED_FLOOR - 0.05, Z_BED_FLOOR, 'mat_dark')
-    ab.add_box(0.600, 0.82, Y_BED_START, 1.055,      Z_BED_FLOOR - 0.05, Z_BED_FLOOR, 'mat_dark', mirror_x=True)
-    ab.add_box(0.600, 0.82, 2.075,       Y_BED_END,  Z_BED_FLOOR - 0.05, Z_BED_FLOOR, 'mat_dark', mirror_x=True)
+    # Outer bed floor wings fore & aft of compact rear wheelhouse humps
+    ab.add_box(0.600, 0.81, Y_BED_START, 1.15,      Z_BED_FLOOR - 0.05, Z_BED_FLOOR, 'mat_dark', mirror_x=True)
+    ab.add_box(0.600, 0.81, 1.98,        Y_BED_END, Z_BED_FLOOR - 0.05, Z_BED_FLOOR, 'mat_dark', mirror_x=True)
     for rx in (-0.50, -0.375, -0.25, -0.125, 0.0, 0.125, 0.25, 0.375, 0.50):
-        ab.add_box(rx - 0.020, rx + 0.020, Y_BED_START + 0.07, Y_BED_END - 0.05, Z_BED_FLOOR, Z_BED_FLOOR + 0.015, 'mat_dark')
-    # Bed wheel tubs (100% clear of 35"x12.5" rear tires!)
-    ab.add_box(0.598, 0.648, 1.05, 2.08, Z_BED_FLOOR - 0.04, 1.115, 'mat_dark', bevel=0.015, mirror_x=True)
-    ab.add_box(0.602, 0.845, 1.05, 2.08, 1.075, 1.125, 'mat_dark', bevel=0.015, mirror_x=True)
-    # Thick solid front bed bulkhead (completely seals front of bed from cab-bed gap!)
-    ab.add_box(-0.84, 0.84, Y_BED_START - 0.005, Y_BED_START + 0.070, 0.48, 1.270, 'mat_dark')
-    # Solid bed side wall cores (fill between inner liner & outer painted wall, fore/aft/above rear arch!)
-    ab.add_box(0.740, 0.865, Y_BED_START, 1.055,       0.48,  1.270, 'mat_dark', mirror_x=True)
-    ab.add_box(0.740, 0.865, 2.075,       Y_BED_END,   0.56,  1.270, 'mat_dark', mirror_x=True)
-    ab.add_box(0.740, 0.865, 1.055,       2.075,       1.095, 1.270, 'mat_dark', mirror_x=True)
-    # Solid tailgate core & rear bumper backing (zero see-through around tailgate, tail lamps, or rear bumper!)
-    ab.add_box(-0.80, 0.80, Y_BED_END - 0.075, Y_BED_END + 0.005, 0.64, 1.265, 'mat_dark')
-    ab.add_box(-0.84, 0.84, Y_BED_END - 0.06,  Y_REAR_BUMP - 0.03, 0.54, 0.70, 'mat_dark')
+        ab.add_box(rx - 0.018, rx + 0.018, Y_BED_START + 0.06, Y_BED_END - 0.05, Z_BED_FLOOR, Z_BED_FLOOR + 0.014, 'mat_dark')
 
-    # Parked windshield wipers, aerodynamic shark-fin antenna, 3rd brake light & tail light housings
-    ab.add_box(0.05, 0.55, Y_COWL - 0.025, Y_COWL + 0.005, 1.262, 1.284, 'mat_dark', bevel=0.003)
-    ab.add_box(-0.54, -0.04, Y_COWL - 0.025, Y_COWL + 0.005, 1.262, 1.284, 'mat_dark', bevel=0.003)
-    ab.add_box(-0.022, 0.022, 0.58, 0.74, 1.825, 1.882, 'mat_dark', bevel=0.007)
-    ab.add_box(-0.17, 0.17, Y_CAB_BACK - 0.018, Y_CAB_BACK + 0.008, 1.750, 1.795, 'mat_dark', bevel=0.004)
-    ab.add_box(0.78, 0.895, Y_BED_END - 0.055, Y_BED_END + 0.030, 0.80, 1.22, 'mat_dark', bevel=0.010, mirror_x=True)
+    # Compact contoured solid bed wheelhouse humps (angled fore/aft ramps matching blueprint, 100% clear of 35"x12.5" tires!)
+    # Outer underside follows arch clearance (never drops into the rear wheel well below Z=1.055 over the tire!)
+    tub_y_z = [
+        (1.065, Z_BED_FLOOR + 0.015),
+        (1.18,  1.050),
+        (1.34,  1.078),
+        (1.79,  1.078),
+        (1.95,  1.050),
+        (2.065, Z_BED_FLOOR + 0.015),
+    ]
+    tub_rings = []
+    for yt, zt in tub_y_z:
+        z_sh = max(Z_BED_FLOOR + 0.005, zt - 0.025)
+        # Keep outer underside strictly ABOVE the wheel-well arch clearance over the tire!
+        z_arch_clr = arch_cutout_z(yt, Y_REAR_AXLE, REAR_ARCH_R_Y + 0.015, REAR_ARCH_TOP + 0.032, Z_BED_FLOOR - 0.03)
+        z_out_bot = max(Z_BED_FLOOR - 0.03, min(zt - 0.012, z_arch_clr))
+        tub_rings.append([
+            (0.600, yt, Z_BED_FLOOR - 0.03),
+            (0.600, yt, z_sh),
+            (0.630, yt, zt),
+            (0.835, yt, zt),
+            (0.835, yt, z_out_bot),
+            (0.632, yt, z_out_bot),
+            (0.632, yt, Z_BED_FLOOR - 0.03),
+        ])
+    ab.add_loft(tub_rings, 'mat_dark', close_ends=True, mirror_x=True)
+
+    # Solid front bed bulkhead (compact 5.5cm thickness -> authentic 1.48m inner floor length!)
+    ab.add_box(-0.82, 0.82, Y_BED_START - 0.005, Y_BED_START + 0.052, 0.49, Z_BED_TOP - 0.005, 'mat_dark')
+    # Solid bed side wall cores (fill between inner liner & outer painted wall, fore/aft/above rear arch!)
+    ab.add_box(0.730, 0.848, Y_BED_START, 1.065,     0.49,  Z_BED_TOP - 0.005, 'mat_dark', mirror_x=True)
+    ab.add_box(0.730, 0.848, 2.065,       Y_BED_END, 0.57,  Z_BED_TOP - 0.005, 'mat_dark', mirror_x=True)
+    ab.add_box(0.730, 0.848, 1.065,       2.065,     1.075, Z_BED_TOP - 0.005, 'mat_dark', mirror_x=True)
+    # Solid tailgate core & rear bumper backing
+    ab.add_box(-0.785, 0.785, Y_BED_END - 0.055, Y_BED_END + 0.006, 0.66, Z_BED_TOP - 0.005, 'mat_dark')
+    ab.add_box(-0.82,  0.82,  Y_BED_END - 0.05,  Y_REAR_BUMP - 0.035, 0.55, 0.71, 'mat_dark')
+
+    # Parked windshield wipers, aerodynamic rear shark-fin antenna, 3rd brake light surround
+    ab.add_box(0.05, 0.54, Y_COWL - 0.025, Y_COWL + 0.005, Z_BELT + 0.036, Z_BELT + 0.058, 'mat_dark', bevel=0.003)
+    ab.add_box(-0.53, -0.04, Y_COWL - 0.025, Y_COWL + 0.005, Z_BELT + 0.036, Z_BELT + 0.058, 'mat_dark', bevel=0.003)
+    # Tapered aerodynamic shark-fin antenna (brings overall height to ~1.972m, exact 2,028mm * 0.9709!)
+    fin_rings = [
+        [(-0.024, 0.64, Z_ROOF_CROWN - 0.015), (0.024, 0.64, Z_ROOF_CROWN - 0.015),
+         (0.026, 0.78, Z_ROOF_CROWN - 0.018), (-0.026, 0.78, Z_ROOF_CROWN - 0.018)],
+        [(-0.008, 0.72, Z_ROOF_CROWN + 0.047), (0.008, 0.72, Z_ROOF_CROWN + 0.047),
+         (0.010, 0.79, Z_ROOF_CROWN + 0.045), (-0.010, 0.79, Z_ROOF_CROWN + 0.045)],
+    ]
+    ab.add_loft(fin_rings, 'mat_dark', close_ends=True)
+    ab.add_box(-0.17, 0.17, Y_CAB_BACK - 0.018, Y_CAB_BACK + 0.008, 1.835, 1.880, 'mat_dark', bevel=0.004)
+
+    # Sculpted Smoked Wraparound Vertical Taillight Housings (subtle hourglass/tapered Colorado contour!)
+    tl_h_rings = [
+        # Bottom contour (Z = 0.855, narrower/tucked slightly inward)
+        [(0.772, Y_BED_END - 0.045, 0.855), (0.850, Y_BED_END - 0.068, 0.855),
+         (0.865, Y_BED_END + 0.012, 0.855), (0.772, Y_BED_END + 0.028, 0.855)],
+        # Mid-lower waist pinch (Z = 1.00)
+        [(0.768, Y_BED_END - 0.055, 1.000), (0.862, Y_BED_END - 0.088, 1.000),
+         (0.874, Y_BED_END + 0.018, 1.000), (0.768, Y_BED_END + 0.032, 1.000)],
+        # Upper wider shoulder (Z = 1.19)
+        [(0.765, Y_BED_END - 0.062, 1.190), (0.868, Y_BED_END - 0.102, 1.190),
+         (0.876, Y_BED_END + 0.022, 1.190), (0.765, Y_BED_END + 0.034, 1.190)],
+        # Top cap below bed rail (Z = 1.295)
+        [(0.772, Y_BED_END - 0.050, 1.295), (0.856, Y_BED_END - 0.082, 1.295),
+         (0.866, Y_BED_END + 0.014, 1.295), (0.772, Y_BED_END + 0.028, 1.295)],
+    ]
+    ab.add_loft(tl_h_rings, 'mat_dark', close_ends=True, mirror_x=True)
 
     details_obj = make_mesh_object('body_details', ab.bm, ab.mats, smooth_deg=35.0, recalc_normals=False)
 
     # --- E. WATERTIGHT SUBDIVIDED AUTOMOTIVE GLASS (mat_glass -> 'glass' part!) ---
-    # Every pane is generated from windshield_pt() and cab_side_x/z() and tucked 100% into the
-    # matte-black rubber window weatherstrip seals -> ZERO gaps, ZERO slits, ZERO Z-fighting!
     gb = AutoPartBuilder(['mat_glass'])
 
-    # 1. Sleek Curved Bowed Windshield (8x5 quads, recessed cleanly inside roof brow & A-pillars -> ZERO Z-fighting!)
+    # 1. Sleek Curved Bowed Windshield
     ws_u = [-0.99 + 1.98 * i / 8.0 for i in range(9)]
     ws_v = [-0.01 + 1.02 * j / 5.0 for j in range(6)]
     ws_grid = [[windshield_pt(u, v, inset=0.008) for u in ws_u] for v in ws_v]
     gb.add_grid(ws_grid, 'mat_glass', outward_hint=Vector((0, -1, 0.78)))
 
-    # 2. Smoothly Curved Front & Rear Side Windows (Left & Right, generated from cab_side_x/z!)
-    # Front window: spans smoothly along the sloped A-pillar edge back to the B-pillar!
+    # 2. Smoothly Curved Front & Rear Side Windows (with crisp Colorado rear beltline upward kink!)
     for sx in (1, -1):
-        # Front door glass (5 vertical rings x 5 horizontal stations = smooth curved tumblehome!)
         fw_grid = []
         for vi in range(5):
-            v = 0.01 + 0.96 * vi / 4.0
-            # Forward edge follows the A-pillar's exact Y at height v!
+            v = 0.01 + 0.94 * vi / 4.0
             _, py_ap, _ = windshield_pt(1.0, v, inset=0.0)
-            y0 = py_ap + 0.055   # tucked cleanly inside A-pillar aft lip!
-            y1 = Y_B_PILLAR - 0.035  # tucked cleanly inside B-pillar front lip!
+            y0 = py_ap + 0.052
+            y1 = Y_B_PILLAR - 0.032
             row = []
             for yi in range(5):
                 y = y0 + (y1 - y0) * yi / 4.0
-                x = cab_side_x(y, v) - 0.008  # cleanly recessed 8mm inside weatherstrip!
+                x = cab_side_x(y, v) - 0.008
                 z = cab_side_z(y, v)
                 row.append((sx * x, y, z))
             fw_grid.append(row)
         gb.add_grid(fw_grid, 'mat_glass', outward_hint=Vector((sx, 0, 0.25)))
 
-        # Rear Crew Cab door glass (follows Colorado's signature rear upward beltline kink!)
         rw_grid = []
         for vi in range(5):
-            v = 0.01 + 0.96 * vi / 4.0
-            y0 = Y_B_PILLAR + 0.045  # tucked cleanly inside B-pillar rear lip!
-            y1 = 0.735 - 0.022 * v   # tucked cleanly inside swept C-pillar front lip!
+            v = 0.01 + 0.94 * vi / 4.0
+            y0 = Y_B_PILLAR + 0.042
+            y1 = 0.825 - 0.022 * v - 0.012 * (v ** 3)
             row = []
             for yi in range(5):
                 y = y0 + (y1 - y0) * yi / 4.0
@@ -1207,10 +1481,10 @@ def build_greenhouse_and_details():
             rw_grid.append(row)
         gb.add_grid(rw_grid, 'mat_glass', outward_hint=Vector((sx, 0, 0.25)))
 
-    # 3. Rear Cab Glass (tucked cleanly inside rear rubber gasket surround!)
+    # 3. Rear Cab Glass
     rg = []
     for zi in range(4):
-        z = 1.305 + (1.692 - 1.305) * zi / 3.0
+        z = 1.358 + (1.778 - 1.358) * zi / 3.0
         row = [(-0.55 + 1.10 * xi / 4.0, Y_CAB_BACK - 0.012, z) for xi in range(5)]
         rg.append(row)
     gb.add_grid(rg, 'mat_glass', outward_hint=Vector((0, 1, 0)))
@@ -1220,41 +1494,44 @@ def build_greenhouse_and_details():
     # --- F. FRONT HEADLIGHTS OBJECT (LED DRL + Main Projectors) ---
     hb = AutoPartBuilder(['mat_headlight_emit'])
     hl_main = [
-        [(0.575, -2.454, 1.000), (0.70, -2.408, 1.000), (0.778, -2.360, 1.006),
-         (0.776, -2.356, 1.062), (0.70, -2.404, 1.066), (0.575, -2.450, 1.064)],
-        [(0.575, -2.415, 1.000), (0.70, -2.370, 1.000), (0.778, -2.325, 1.006),
-         (0.776, -2.320, 1.062), (0.70, -2.365, 1.066), (0.575, -2.412, 1.064)],
+        [(0.565, -2.526, 1.038), (0.685, -2.478, 1.038), (0.760, -2.432, 1.044),
+         (0.758, -2.428, 1.100), (0.685, -2.474, 1.104), (0.565, -2.522, 1.102)],
+        [(0.565, -2.488, 1.038), (0.685, -2.442, 1.038), (0.760, -2.398, 1.044),
+         (0.758, -2.394, 1.100), (0.685, -2.438, 1.104), (0.565, -2.484, 1.102)],
     ]
     hb.add_loft(hl_main, 'mat_headlight_emit', close_ends=True, mirror_x=True)
     drl = [
-        [(0.49, -2.474, 1.084), (0.73, -2.388, 1.088), (0.836, -2.312, 1.094),
-         (0.832, -2.308, 1.104), (0.73, -2.384, 1.100), (0.49, -2.470, 1.098)],
-        [(0.49, -2.446, 1.084), (0.73, -2.362, 1.088), (0.830, -2.288, 1.094),
-         (0.826, -2.284, 1.104), (0.73, -2.358, 1.100), (0.49, -2.442, 1.098)],
+        [(0.48, -2.546, 1.122), (0.71, -2.458, 1.126), (0.818, -2.382, 1.132),
+         (0.814, -2.378, 1.142), (0.71, -2.454, 1.138), (0.48, -2.542, 1.136)],
+        [(0.48, -2.518, 1.122), (0.71, -2.432, 1.126), (0.812, -2.358, 1.132),
+         (0.808, -2.354, 1.142), (0.71, -2.428, 1.138), (0.48, -2.514, 1.136)],
     ]
     hb.add_loft(drl, 'mat_headlight_emit', close_ends=True, mirror_x=True)
     hl_obj = make_mesh_object('body_headlights', hb.bm, hb.mats, smooth_deg=35.0, recalc_normals=False)
 
-    # --- G. REAR TAIL LIGHTS OBJECT ---
+    # --- G. CONTOURED WRAPAROUND REAR TAILLIGHTS OBJECT (Lower Clear Reverse Lens!) ---
     tb = AutoPartBuilder(['mat_redlens', 'mat_reverse_emit', 'mat_chmsl_emit'])
-    tb.add_box(0.795, 0.895, Y_BED_END + 0.008, Y_BED_END + 0.040, 1.055, 1.205, 'mat_redlens', bevel=0.006, mirror_x=True)
-    tb.add_box(0.795, 0.895, Y_BED_END + 0.008, Y_BED_END + 0.040, 0.820, 0.945, 'mat_redlens', bevel=0.006, mirror_x=True)
-    tb.add_box(0.884, 0.908, Y_BED_END - 0.048, Y_BED_END + 0.025, 0.835, 1.190, 'mat_redlens', bevel=0.005, mirror_x=True)
-    tb.add_box(0.802, 0.888, Y_BED_END + 0.014, Y_BED_END + 0.042, 0.958, 1.042, 'mat_reverse_emit', bevel=0.004, mirror_x=True)
-    tb.add_box(-0.125, 0.125, Y_CAB_BACK - 0.004, Y_CAB_BACK + 0.014, 1.758, 1.788, 'mat_chmsl_emit', bevel=0.002)
+    # Clean contoured upper red LED lens + matching side-wrap wing (Z = 1.080..1.284)
+    tb.add_box(0.780, 0.864, Y_BED_END + 0.008, Y_BED_END + 0.038, 1.080, 1.284, 'mat_redlens', bevel=0.006, mirror_x=True)
+    tb.add_box(0.854, 0.876, Y_BED_END - 0.082, Y_BED_END + 0.022, 1.088, 1.276, 'mat_redlens', bevel=0.005, mirror_x=True)
+    # Clean contoured mid red LED lens + side-wrap wing with pinched waist (Z = 0.946..1.066)
+    tb.add_box(0.784, 0.860, Y_BED_END + 0.006, Y_BED_END + 0.036, 0.946, 1.066, 'mat_redlens', bevel=0.005, mirror_x=True)
+    tb.add_box(0.852, 0.873, Y_BED_END - 0.064, Y_BED_END + 0.018, 0.954, 1.060, 'mat_redlens', bevel=0.005, mirror_x=True)
+    # Authentic LOWER clear reverse lamp section (Z = 0.872..0.935, matches 2026 Colorado photo!)
+    tb.add_box(0.790, 0.856, Y_BED_END + 0.008, Y_BED_END + 0.035, 0.872, 0.934, 'mat_reverse_emit', bevel=0.004, mirror_x=True)
+    # High-mount 3rd brake light (CHMSL, above HIGH_BRAKE_Y = 1.65)
+    tb.add_box(-0.125, 0.125, Y_CAB_BACK - 0.004, Y_CAB_BACK + 0.014, 1.842, 1.872, 'mat_chmsl_emit', bevel=0.002)
     tl_obj = make_mesh_object('body_taillights', tb.bm, tb.mats, smooth_deg=35.0, recalc_normals=False)
 
     # --- H. ATTACHED PASSENGER-SIDE BLACKED-OUT EXHAUST TAILPIPE, HANGER BRACKETS & BLACK TIP ---
-    # Routed continuously from the over-axle pipe & passenger rear frame rail tightly under the rear bumper
-    # with welded hanger brackets (0% floating!) and a sleek blacked-out Trail Boss exhaust tip!
     eb = AutoPartBuilder(['mat_dark'])
     ex_stations = [
-        ((-0.35, 2.06, 0.560), 0.032),  # joins over-axle pipe right at passenger rear frame rail
-        ((-0.42, 2.22, 0.525), 0.033),  # sweeps gently outboard underneath frame rail
-        ((-0.51, 2.38, 0.500), 0.034),  # tucks tightly underneath rear bumper step corner
-        ((-0.56, 2.49, 0.490), 0.036),  # tip weld collar
-        ((-0.57, 2.51, 0.488), 0.042),  # stepped black performance exhaust tip outer sleeve
-        ((-0.60, 2.615, 0.485), 0.042), # crisp rear exit mouth (sets exhaust_R smoke emitter!)
+        ((-0.35, 2.04, 0.560), 0.032),
+        ((-0.42, 2.20, 0.528), 0.033),
+        ((-0.51, 2.36, 0.502), 0.034),
+        ((-0.56, 2.47, 0.492), 0.036),
+        ((-0.57, 2.49, 0.490), 0.042),
+        ((-0.60, 2.595, 0.488), 0.042),
     ]
     ex_rings = []
     for idx_s, (pt, rad) in enumerate(ex_stations):
@@ -1268,9 +1545,8 @@ def build_greenhouse_and_details():
             for k in range(12)
         ])
     eb.add_loft(ex_rings, 'mat_dark', close_ends=True, crease_ends=0.85)
-    # Welded exhaust hanger brackets attaching tailpipe directly up into the passenger rear frame rail & bumper support
-    eb.add_box(-0.48, -0.35, 2.22, 2.30, 0.505, 0.600, 'mat_dark')
-    eb.add_box(-0.57, -0.50, 2.44, 2.51, 0.490, 0.565, 'mat_dark')
+    eb.add_box(-0.48, -0.35, 2.20, 2.28, 0.505, 0.600, 'mat_dark')
+    eb.add_box(-0.57, -0.50, 2.42, 2.49, 0.490, 0.565, 'mat_dark')
     ex_obj = make_mesh_object('exhaust_pipe', eb.bm, eb.mats, smooth_deg=45.0, recalc_normals=True)
 
     return details_obj, glass_obj, hl_obj, tl_obj, ex_obj

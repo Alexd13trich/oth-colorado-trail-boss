@@ -1,4 +1,5 @@
-# Build & release artifacts
+# Build, backup & release artifacts
+_backup/
 build/
 dist/
 **/bin/
