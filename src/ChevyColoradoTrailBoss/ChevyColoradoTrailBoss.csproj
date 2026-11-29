@@ -9,9 +9,9 @@
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Authors>ColoradoTrailBossMod</Authors>
-    <Description>Standalone 2026 Chevrolet Colorado Trail Boss vehicle mod for Over the Hill (Salochi Core / OverTheHillPlus).</Description>
+    <Description>Standalone 2026 Chevrolet Colorado lineup (Trail Boss, Z71, ZR2) vehicle mod for Over the Hill (Salochi Core / OverTheHillPlus).</Description>
 
     <!-- Local BepInEx & Salochi Core references (override with -p:SalochiDepsDir=... or -p:GameDir=...) -->
     <SalochiDepsDir Condition="'$(SalochiDepsDir)' == ''">..\..\tools\salochi-deps</SalochiDepsDir>
@@ -27,10 +27,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Embed colorado_tb26.mesh (LOD0/LOD1/LOD2, glass, stock 18" wheel/32" tyre, 33"/35" offroad wheel set,
-         6-piece convex collider, verified cosmetic anchors) + all 5 baked 2048x2048 texture maps + UI icon. -->
+    <!-- Locked Trail Boss baseline assets (colorado_tb26) -->
     <EmbeddedResource Include="Assets\colorado_tb26.mesh;Assets\colorado_tb26_*.png"
                       LogicalName="colorado_tb26/%(Filename)%(Extension)" />
+    <!-- Standalone 2026 Chevy Colorado Z71 assets (colorado_z71) -->
+    <EmbeddedResource Include="Assets\colorado_z71.mesh;Assets\colorado_z71_*.png"
+                      LogicalName="colorado_z71/%(Filename)%(Extension)" />
+    <!-- Standalone 2026 Chevy Colorado ZR2 assets (colorado_zr2) -->
+    <EmbeddedResource Include="Assets\colorado_zr2.mesh;Assets\colorado_zr2_*.png"
+                      LogicalName="colorado_zr2/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

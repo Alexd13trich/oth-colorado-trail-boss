@@ -13,82 +13,120 @@ using OverTheHillPlus.Core.Manager;
 namespace ChevyColoradoTrailBoss;
 
 /// <summary>
-/// Standalone BepInEx 6 IL2CPP plugin registering the 2026 Chevrolet Colorado Trail Boss
-/// as an independent vehicle in Over the Hill via Salochi Core / OverTheHillPlus.
+/// Standalone BepInEx 6 IL2CPP plugin registering the 2026 Chevrolet Colorado lineup
+/// (Trail Boss, Z71, and ZR2) as three independent selectable vehicles in Over the Hill
+/// via Salochi Core / OverTheHillPlus.
 /// </summary>
 [BepInPlugin(Guid, Name, Version)]
 [BepInDependency(OverTheHillPlus.Core.CorePlugin.Guid, ">=1.5.4")]
 public sealed class ColoradoPlugin : BasePlugin
 {
     public const string Guid = "com.coloradotrailboss.oth.colorado26";
-    public const string Name = "2026 Chevy Colorado Trail Boss";
-    public const string Version = "2.0.0";
+    public const string Name = "2026 Chevy Colorado Lineup (Trail Boss / Z71 / ZR2)";
+    public const string Version = "2.1.0";
 
     internal static ManualLogSource Logger;
-    private static CarDefinition _definition;
+    private static readonly List<CarDefinition> Definitions = new();
 
     public override void Load()
     {
         Logger = Log;
-        _definition = ColoradoDefinition.Create();
+        Definitions.Clear();
 
-        if (!Mods.Register(new ModInfo
+        var trims = new (CarDefinition Def, float StockTyreRadius, string StockLabel, string Tyres33Id, string Tyres35Id)[]
         {
-            Id = ColoradoDefinition.Id,
-            Side = ModSide.Server,
-            Name = Name,
-            Description = _definition.Description,
-            Version = Version,
-            DrawSimple = () => Cars.DrawCarRows(_definition),
-        }))
-        {
-            Logger.LogError($"{Name} could not register with OverTheHillPlus ModManager.");
-            return;
-        }
+            (ColoradoDefinition.Create(),    0.4061f, "Stock 18\" Trail Boss / 32\" MT", ColoradoDefinition.Tyres33,    ColoradoDefinition.Tyres35),
+            (ColoradoZ71Definition.Create(), 0.4010f, "Stock 18\" Z71 / 265/65R18 AT",   ColoradoZ71Definition.Tyres33, ColoradoZ71Definition.Tyres35),
+            (ColoradoZR2Definition.Create(), 0.4150f, "Stock 17\" ZR2 / LT285/70R17 MT", ColoradoZR2Definition.Tyres33, ColoradoZR2Definition.Tyres35),
+        };
 
-        if (!Mods.IsEnabled(ColoradoDefinition.Id))
-        {
-            Logger.LogInfo($"{Name} is switched off on the MODS page.");
-            return;
-        }
+        NetPrefabPlanBridge.EnsureRegistered(Logger);
 
-        try
+        var activeTrims = new List<ColoradoTireUpgrades.TrimSpec>();
+        var asm = typeof(ColoradoPlugin).Assembly;
+
+        foreach (var (def, stockR, stockLabel, t33, t35) in trims)
         {
-            NetPrefabPlanBridge.EnsureRegistered(Logger);
-            string error = Cars.AddCar(_definition, typeof(ColoradoPlugin).Assembly, Logger);
-            if (error != null)
+            Definitions.Add(def);
+
+            if (!Mods.Register(new ModInfo
             {
-                Logger.LogError($"{Name} could not start: {error}");
-                return;
+                Id = def.Id,
+                Side = ModSide.Server,
+                Name = def.DisplayName,
+                Description = def.Description,
+                Version = Version,
+                DrawSimple = () => Cars.DrawCarRows(def),
+            }))
+            {
+                Logger.LogError($"{def.DisplayName} could not register with OverTheHillPlus ModManager.");
+                continue;
             }
 
-            ColoradoTireUpgrades.Initialize(Logger);
-            Logger.LogInfo($"{Name} {Version} registered as standalone vehicle (CarName={ColoradoDefinition.CarName}, ItemId=0x{ColoradoDefinition.ItemId:X8}).");
+            if (!Mods.IsEnabled(def.Id))
+            {
+                Logger.LogInfo($"{def.DisplayName} is switched off on the MODS page.");
+                continue;
+            }
+
+            try
+            {
+                string error = Cars.AddCar(def, asm, Logger);
+                if (error != null)
+                {
+                    Logger.LogError($"{def.DisplayName} could not start: {error}");
+                    continue;
+                }
+
+                activeTrims.Add(new ColoradoTireUpgrades.TrimSpec(def.Id, stockR, stockLabel, t33, t35));
+                Logger.LogInfo($"{def.DisplayName} {Version} registered as standalone vehicle (CarName={def.CarName}, ItemId=0x{def.ItemId:X8}).");
+            }
+            catch (Exception ex)
+            {
+                Mods.MarkFailed(def.Id, ex.Message);
+                Logger.LogError($"{def.DisplayName} failed to load: {ex}");
+            }
         }
-        catch (Exception ex)
-        {
-            Mods.MarkFailed(ColoradoDefinition.Id, ex.Message);
-            Logger.LogError($"{Name} failed to load: {ex}");
-        }
+
+        if (activeTrims.Count > 0)
+            ColoradoTireUpgrades.Initialize(Logger, activeTrims);
     }
 }
 
 /// <summary>
 /// Applies the embedded 33" All-Terrain (tyre_ot33) and 35" Mud-Terrain (tyre_ot35) beadlock
-/// wheel sets live when purchased/mounted in the Garage, updating BOTH the visual meshes AND
-/// the physical wheel collider radius/inertia (live car) plus garage/menu display tyre lift
-/// (so 33"/35" tires never sink into the ground or garage floor), and syncing remote players'
-/// Trail Boss trucks in multiplayer. Uses defensive reflection against OTH.Core so the mod keeps
-/// zero fragile compile-time IL2CPP interop coupling.
+/// wheel sets live across all active 2026 Colorado trims (Trail Boss, Z71, ZR2) when purchased
+/// or mounted in the Garage, updating BOTH the visual meshes AND the physical wheel collider
+/// radius/inertia (live car) plus garage/menu display tyre lift, and syncing remote players
+/// in multiplayer. Uses defensive reflection against OTH.Core so the mod keeps zero fragile
+/// compile-time IL2CPP interop coupling.
 /// </summary>
 internal static class ColoradoTireUpgrades
 {
-    private const float StockTyreRadius = 0.4061f;
+    internal readonly struct TrimSpec
+    {
+        public readonly string CarId;
+        public readonly float StockTyreRadius;
+        public readonly string StockLabel;
+        public readonly string Tyres33Id;
+        public readonly string Tyres35Id;
+
+        public TrimSpec(string carId, float stockTyreRadius, string stockLabel, string tyres33Id, string tyres35Id)
+        {
+            CarId = carId;
+            StockTyreRadius = stockTyreRadius;
+            StockLabel = stockLabel;
+            Tyres33Id = tyres33Id;
+            Tyres35Id = tyres35Id;
+        }
+    }
+
     private const float Tyre33Radius = 0.4191f;
     private const float Tyre35Radius = 0.4445f;
     private static readonly string[] Corners = { "FL", "FR", "RL", "RR" };
 
     private static ManualLogSource _log;
+    private static List<TrimSpec> _trims = new();
     private static int _tickCounter;
     private static readonly Dictionary<IntPtr, int> ShownSet = new();
     private static readonly Dictionary<IntPtr, float> BaseInertia = new();
@@ -116,12 +154,15 @@ internal static class ColoradoTireUpgrades
     private static PropertyInfo _wcRadiusProp;
     private static PropertyInfo _wcInertiaProp;
 
-    public static void Initialize(ManualLogSource log)
+    public static void Initialize(ManualLogSource log, List<TrimSpec> trims)
     {
         _log = log;
+        _trims = trims ?? new List<TrimSpec>();
+        if (_trims.Count == 0) return;
+
         try
         {
-            Hooks.OnTick(ColoradoDefinition.Id, OnTick);
+            Hooks.OnTick(_trims[0].CarId, OnTick);
         }
         catch (Exception ex)
         {
@@ -139,69 +180,73 @@ internal static class ColoradoTireUpgrades
         {
             if (!_reflectionReady && !BindReflection()) return;
 
-            object runtimeCar = FindRuntimeCar();
-            if (runtimeCar == null) return;
-
-            object extras = _carExtrasProp?.GetValue(runtimeCar);
-            object body = _carBodyProp?.GetValue(runtimeCar);
-            object def = _carDefField?.GetValue(runtimeCar);
-            if (extras == null || body == null || def == null) return;
-
-            float stockR = StockTyreRadius;
-            var lay = _carLayoutProp?.GetValue(runtimeCar);
-            if (lay != null && _layoutTyreRadiusField?.GetValue(lay) is float lr && lr > 0.2f)
-                stockR = lr;
-
-            var roots = new List<object>();
-            var seen = new HashSet<IntPtr>();
-            void AddRoot(object obj)
-            {
-                if (obj == null) return;
-                if (_unityPointerProp?.GetValue(obj) is not IntPtr p || p == IntPtr.Zero) return;
-                if (seen.Add(p)) roots.Add(obj);
-            }
-
-            if (_modelsOfMethod?.Invoke(null, new object[] { ColoradoDefinition.Id }) is IEnumerable models)
-                foreach (var m in models) AddRoot(m);
-
-            AddRoot(_liveCarMethod?.Invoke(null, new[] { def }));
-
-            if (_sessionCarsMethod?.Invoke(null, new[] { def }) is IEnumerable session)
-                foreach (var sc in session) AddRoot(sc);
-
-            if (_remoteModelsOfMethod?.Invoke(null, new object[] { ColoradoDefinition.Id }) is IEnumerable remotes)
-                foreach (var rm in remotes) AddRoot(rm);
-
-            foreach (var root in roots)
-            {
-                if (_unityPointerProp?.GetValue(root) is not IntPtr ptr || ptr == IntPtr.Zero) continue;
-                int want = 0;
-                if (IsMounted(extras, root, ColoradoDefinition.Tyres35)) want = 2;
-                else if (IsMounted(extras, root, ColoradoDefinition.Tyres33)) want = 1;
-
-                float targetR = want == 2 ? Tyre35Radius : want == 1 ? Tyre33Radius : stockR;
-
-                if (!ShownSet.TryGetValue(ptr, out int cur) || cur != want)
-                {
-                    string wheelPart = want == 0 ? null : "wheel_ot";
-                    string tyrePart = want == 2 ? "tyre_ot35" : want == 1 ? "tyre_ot33" : null;
-                    var why = _bodySetWheelSetMethod?.Invoke(body, new object[] { root, wheelPart, tyrePart }) as string;
-                    if (why == null)
-                    {
-                        ShownSet[ptr] = want;
-                        _log?.LogInfo($"[Colorado] Applied wheel set: {(tyrePart ?? "Stock 18\" Trail Boss / 32\" MT")} (r={targetR:0.000}m)");
-                    }
-                }
-
-                // Always keep physics wheel collider radius/inertia (live car) or display tyre lift (garage/menu/lobby)
-                // synced to the mounted tire radius so 33"/35" tires never clip through the ground or garage floor!
-                ApplyRideHeightAndPhysics(root, stockR, targetR);
-            }
+            for (int t = 0; t < _trims.Count; t++)
+                SyncTrim(_trims[t]);
         }
         catch (Exception ex)
         {
             _reflectionFailed = true;
             _log?.LogWarning($"[Colorado] Tire upgrade watcher stopped safely: {ex.Message}");
+        }
+    }
+
+    private static void SyncTrim(TrimSpec trim)
+    {
+        object runtimeCar = FindRuntimeCar(trim.CarId);
+        if (runtimeCar == null) return;
+
+        object extras = _carExtrasProp?.GetValue(runtimeCar);
+        object body = _carBodyProp?.GetValue(runtimeCar);
+        object def = _carDefField?.GetValue(runtimeCar);
+        if (extras == null || body == null || def == null) return;
+
+        float stockR = trim.StockTyreRadius;
+        var lay = _carLayoutProp?.GetValue(runtimeCar);
+        if (lay != null && _layoutTyreRadiusField?.GetValue(lay) is float lr && lr > 0.2f)
+            stockR = lr;
+
+        var roots = new List<object>();
+        var seen = new HashSet<IntPtr>();
+        void AddRoot(object obj)
+        {
+            if (obj == null) return;
+            if (_unityPointerProp?.GetValue(obj) is not IntPtr p || p == IntPtr.Zero) return;
+            if (seen.Add(p)) roots.Add(obj);
+        }
+
+        if (_modelsOfMethod?.Invoke(null, new object[] { trim.CarId }) is IEnumerable models)
+            foreach (var m in models) AddRoot(m);
+
+        AddRoot(_liveCarMethod?.Invoke(null, new[] { def }));
+
+        if (_sessionCarsMethod?.Invoke(null, new[] { def }) is IEnumerable session)
+            foreach (var sc in session) AddRoot(sc);
+
+        if (_remoteModelsOfMethod?.Invoke(null, new object[] { trim.CarId }) is IEnumerable remotes)
+            foreach (var rm in remotes) AddRoot(rm);
+
+        foreach (var root in roots)
+        {
+            if (_unityPointerProp?.GetValue(root) is not IntPtr ptr || ptr == IntPtr.Zero) continue;
+            int want = 0;
+            if (IsMounted(extras, root, trim.Tyres35Id)) want = 2;
+            else if (IsMounted(extras, root, trim.Tyres33Id)) want = 1;
+
+            float targetR = want == 2 ? Tyre35Radius : want == 1 ? Tyre33Radius : stockR;
+
+            if (!ShownSet.TryGetValue(ptr, out int cur) || cur != want)
+            {
+                string wheelPart = want == 0 ? null : "wheel_ot";
+                string tyrePart = want == 2 ? "tyre_ot35" : want == 1 ? "tyre_ot33" : null;
+                var why = _bodySetWheelSetMethod?.Invoke(body, new object[] { root, wheelPart, tyrePart }) as string;
+                if (why == null)
+                {
+                    ShownSet[ptr] = want;
+                    _log?.LogInfo($"[{trim.CarId}] Applied wheel set: {(tyrePart ?? trim.StockLabel)} (r={targetR:0.000}m)");
+                }
+            }
+
+            ApplyRideHeightAndPhysics(root, stockR, targetR);
         }
     }
 
@@ -258,14 +303,14 @@ internal static class ColoradoTireUpgrades
     private static bool IsMounted(object extras, object root, string upgradeId) =>
         _extrasIsMountedMethod?.Invoke(extras, new[] { root, upgradeId }) is bool b && b;
 
-    private static object FindRuntimeCar()
+    private static object FindRuntimeCar(string carId)
     {
         if (_moddedCarsAllProp?.GetValue(null) is not IEnumerable all) return null;
         foreach (var car in all)
         {
             if (car == null) continue;
             var def = _carDefField?.GetValue(car) as CarDefinition;
-            if (def?.Id == ColoradoDefinition.Id) return car;
+            if (def?.Id == carId) return car;
         }
         return null;
     }
@@ -308,7 +353,6 @@ internal static class ColoradoTireUpgrades
         _trPointerProp = trType != null ? AccessTools.Property(trType, "Pointer") : null;
         _transformFindMethod = trType != null ? AccessTools.Method(trType, "Find", new[] { typeof(string) }) : null;
 
-        // Resolve VehiclePhysics.VPFunselektor3DRaycastWheelCollider via loaded assemblies (no compile-time ref needed)
         var wcType = AccessTools.TypeByName("VehiclePhysics.VPFunselektor3DRaycastWheelCollider");
         if (wcType != null && trType != null)
         {
